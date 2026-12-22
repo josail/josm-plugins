@@ -4,10 +4,13 @@ package render;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Rectangle2D;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.ConcurrentModificationException;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 
 import render.ChartContext.RuleSet;
@@ -57,6 +60,7 @@ import s57.S57val.FncFNC;
 import s57.S57val.MarSYS;
 import s57.S57val.NatQUA;
 import s57.S57val.NatSUR;
+import s57.S57val.RstRST;
 import s57.S57val.StsSTS;
 import s57.S57val.TecSOU;
 import s57.S57val.TopSHP;
@@ -70,9 +74,12 @@ import symbols.Facilities;
 import symbols.Harbours;
 import symbols.Landmarks;
 import symbols.Notices;
+import symbols.RestrictedAreas;
 import symbols.Symbols;
 import symbols.Symbols.Delta;
 import symbols.Symbols.Handle;
+import symbols.Symbols.Form;
+import symbols.Symbols.Instr;
 import symbols.Symbols.LineStyle;
 import symbols.Symbols.Patt;
 import symbols.Symbols.Scheme;
@@ -387,6 +394,194 @@ public class Rules {
 	}
 
 	@SuppressWarnings("unchecked")
+	// INT-1 section N restricted and protected areas (OpenNauticalChart/josm PR 27, INT1_MapCSS v015d)
+	// N22: green symbol per protected category
+	static final EnumMap<CatREA, Symbol> protectedSymbols = new EnumMap<>(CatREA.class);
+	static {
+		protectedSymbols.put(CatREA.REA_BRDS, RestrictedAreas.Bird);
+		protectedSymbols.put(CatREA.REA_DUCK, RestrictedAreas.Duck);
+		protectedSymbols.put(CatREA.REA_GRSV, RestrictedAreas.Duck);
+		protectedSymbols.put(CatREA.REA_SEAL, RestrictedAreas.Seal);
+		protectedSymbols.put(CatREA.REA_SHRS, RestrictedAreas.Seahorse);
+		protectedSymbols.put(CatREA.REA_SGRS, RestrictedAreas.Seagrass);
+		protectedSymbols.put(CatREA.REA_KELP, RestrictedAreas.Kelp);
+		protectedSymbols.put(CatREA.REA_CRLS, RestrictedAreas.Coral);
+		protectedSymbols.put(CatREA.REA_FSNC, RestrictedAreas.Fish);
+		protectedSymbols.put(CatREA.REA_TRTL, RestrictedAreas.Turtle);
+		protectedSymbols.put(CatREA.REA_PNGN, RestrictedAreas.Penguin);
+		protectedSymbols.put(CatREA.REA_DLPH, RestrictedAreas.Dolphin);
+		protectedSymbols.put(CatREA.REA_WHAL, RestrictedAreas.Whale);
+		protectedSymbols.put(CatREA.REA_MRES, RestrictedAreas.MarineReserve);
+		protectedSymbols.put(CatREA.REA_NATR, RestrictedAreas.MarineReserve);
+		protectedSymbols.put(CatREA.REA_ERES, RestrictedAreas.MarineReserve);
+		protectedSymbols.put(CatREA.REA_ESSA, RestrictedAreas.Essa);
+		protectedSymbols.put(CatREA.REA_PSSA, RestrictedAreas.Pssa);
+	}
+
+	// Same symbols turned along the boundary (repeat-image in the MapCSS)
+	static final HashMap<Symbol, Symbol> lineSymbols = new HashMap<>();
+	static {
+		lineSymbols.put(RestrictedAreas.Bird, RestrictedAreas.BirdLine);
+		lineSymbols.put(RestrictedAreas.Duck, RestrictedAreas.DuckLine);
+		lineSymbols.put(RestrictedAreas.Seal, RestrictedAreas.SealLine);
+		lineSymbols.put(RestrictedAreas.Seahorse, RestrictedAreas.SeahorseLine);
+		lineSymbols.put(RestrictedAreas.Seagrass, RestrictedAreas.SeagrassLine);
+		lineSymbols.put(RestrictedAreas.Kelp, RestrictedAreas.KelpLine);
+		lineSymbols.put(RestrictedAreas.Coral, RestrictedAreas.CoralLine);
+		lineSymbols.put(RestrictedAreas.Fish, RestrictedAreas.FishLine);
+		lineSymbols.put(RestrictedAreas.Turtle, RestrictedAreas.TurtleLine);
+		lineSymbols.put(RestrictedAreas.Penguin, RestrictedAreas.PenguinLine);
+		lineSymbols.put(RestrictedAreas.Dolphin, RestrictedAreas.DolphinLine);
+		lineSymbols.put(RestrictedAreas.Whale, RestrictedAreas.WhaleLine);
+		lineSymbols.put(RestrictedAreas.MarineReserve, RestrictedAreas.MarineReserveLine);
+		lineSymbols.put(RestrictedAreas.Essa, RestrictedAreas.EssaLine);
+		lineSymbols.put(RestrictedAreas.Pssa, RestrictedAreas.PssaLine);
+		lineSymbols.put(RestrictedAreas.NoEntry, RestrictedAreas.NoEntryLine);
+		lineSymbols.put(RestrictedAreas.NoAnchoring, RestrictedAreas.NoAnchoringLine);
+		lineSymbols.put(RestrictedAreas.NoFishing, RestrictedAreas.NoFishingLine);
+	}
+
+	// Categories that keep the magenta boundary even when combined with a protected category
+	static final EnumSet<CatREA> unprotectedCategories = EnumSet.of(CatREA.REA_SFTY, CatREA.REA_DEGR, CatREA.REA_MILY,
+			CatREA.REA_HIST, CatREA.REA_NASF, CatREA.REA_MINE, CatREA.REA_SWIM, CatREA.REA_WAIT, CatREA.REA_RSCH,
+			CatREA.REA_DREG, CatREA.REA_NWAK, CatREA.REA_SWNG, CatREA.REA_WSKI);
+
+	// Categories without a text label (they have a symbol or none in the MapCSS)
+	static final ArrayList<String> unlabelledCategories = new ArrayList<>(Arrays.asList("", "bird_sanctuary",
+			"duck_sanctuary", "game_reserve", "seal_sanctuary", "seahorse_sanctuary", "seagrass_sanctuary", "kelp_sanctuary",
+			"coral_sanctuary", "fish_sanctuary", "sea_turtle_sanctuary", "penguin_sanctuary", "dolphin_sanctuary",
+			"whale_sanctuary", "marine_reserve", "ecological_reserve", "nature_reserve", "essa", "pssa", "no_wake",
+			"navigational_aid_safety", "safety", "military"));
+
+	// Translucent bands inside the boundary as in MapCSS v016 (30 %, #008e00 / #8e008e, widths 16 px and 5 px):
+	// PSSA green and no entry/prohibited/military violet wide; other environmentally protected areas without
+	// restriction green and areas with other restrictions violet at one third of that width; other restricted
+	// areas without restriction get no band
+	static final Color bandGreen = new Color(0x4d008e00, true);
+	static final Color bandViolet = new Color(0x4d8e008e, true);
+	static final double bandWide = 60;
+	static final double bandNarrow = 20;
+
+	// Areas.NoWake has no BBOX; this copy can be placed next to other symbols
+	static final Symbol noWakeSymbol = new Symbol();
+	static {
+		noWakeSymbol.add(new Instr(Form.BBOX, new Rectangle2D.Double(-60, -60, 120, 120)));
+		noWakeSymbol.addAll(Areas.NoWake);
+	}
+
+	@SuppressWarnings("unchecked")
+	static void restrictedArea() {
+		ArrayList<CatREA> cats = (ArrayList<CatREA>) getAttList(feature.type, Att.CATREA);
+		ArrayList<RstRST> rsts = (ArrayList<RstRST>) getAttList(feature.type, Att.RESTRN);
+		boolean restricted = hasAttribute(feature.type, Att.RESTRN);
+		boolean noEntry = rsts.contains(RstRST.RST_NENT) || cats.contains(CatREA.REA_MILY) || cats.contains(CatREA.REA_PROH);
+		boolean noFishing = rsts.contains(RstRST.RST_NFSH);
+		// Symbols in a row: protected categories first, then restrictions
+		ArrayList<Symbol> protSymbols = new ArrayList<>();
+		boolean unprotected = restricted;
+		for (CatREA cat : cats) {
+			Symbol symbol = protectedSymbols.get(cat);
+			if ((symbol == RestrictedAreas.Fish) && noFishing)
+				symbol = null; // MapCSS: no_fishing (N21) replaces the green fish
+			if ((symbol != null) && !protSymbols.contains(symbol)) {
+				protSymbols.add(symbol);
+			} else if (unprotectedCategories.contains(cat)) {
+				unprotected = true;
+			}
+		}
+		boolean green = !unprotected && !protSymbols.isEmpty();
+		ArrayList<Symbol> rstSymbols = new ArrayList<>();
+		if (noEntry)
+			rstSymbols.add(RestrictedAreas.NoEntry);
+		if (rsts.contains(RstRST.RST_NANC))
+			rstSymbols.add(RestrictedAreas.NoAnchoring);
+		if (noFishing)
+			rstSymbols.add(RestrictedAreas.NoFishing);
+		if (rsts.contains(RstRST.RST_NDVG))
+			rstSymbols.add(RestrictedAreas.NoDiving);
+		if (cats.contains(CatREA.REA_NWAK) || rsts.contains(RstRST.RST_NWAK))
+			rstSymbols.add(noWakeSymbol);
+		// Band inside the boundary
+		if (cats.contains(CatREA.REA_PSSA)) {
+			Renderer.lineVectorInside(bandGreen, bandWide);
+		} else if (noEntry) {
+			Renderer.lineVectorInside(bandViolet, bandWide);
+		} else if (restricted) {
+			Renderer.lineVectorInside(bandViolet, bandNarrow);
+		} else if (green) {
+			Renderer.lineVectorInside(bandGreen, bandNarrow);
+		}
+		// Boundary: T-line with one or two symbols repeated along it (alternating), protected before restriction
+		// symbols; every 6th element (about 100 px at z14), with ESSA/PSSA every 16th, as in the MapCSS
+		ArrayList<Symbol> protLine = new ArrayList<>();
+		ArrayList<Symbol> rstLine = new ArrayList<>();
+		for (Symbol symbol : protSymbols)
+			protLine.add(lineSymbols.get(symbol));
+		for (Symbol symbol : rstSymbols)
+			if (lineSymbols.containsKey(symbol))
+				rstLine.add(lineSymbols.get(symbol));
+		Symbol secsymb = null;
+		Symbol tersymb = null;
+		if (!protLine.isEmpty() && !rstLine.isEmpty()) {
+			secsymb = protLine.get(0);
+			tersymb = rstLine.get(0);
+		} else {
+			ArrayList<Symbol> list = protLine.isEmpty() ? rstLine : protLine;
+			secsymb = (list.size() > 0) ? list.get(0) : null;
+			tersymb = (list.size() > 1) ? list.get(1) : null;
+		}
+		int ratio = (cats.contains(CatREA.REA_ESSA) || cats.contains(CatREA.REA_PSSA)) ? 16 : 6;
+		if (Renderer.zoom < 13) { // boundary symbols from z13 on, at z12 only the T-line
+			secsymb = null;
+			tersymb = null;
+		}
+		Renderer.lineSymbols(Areas.Restricted, 1.0, secsymb, tersymb, ratio, green ? RestrictedAreas.Green : Symbols.Mline);
+		// Symbols side by side in the centre of the area
+		ArrayList<Symbol> row = new ArrayList<>(protSymbols);
+		row.addAll(rstSymbols);
+		double gap = 20;
+		double width = -gap;
+		double height = 0;
+		for (Symbol symbol : row) {
+			Rectangle2D.Double bbox = (Rectangle2D.Double) symbol.get(0).params;
+			width += bbox.width + gap;
+			height = Math.max(height, bbox.height);
+		}
+		double x = -width / 2;
+		for (Symbol symbol : row) {
+			Renderer.symbol(symbol, new Delta(Handle.LC, AffineTransform.getTranslateInstance(x, 0)));
+			x += ((Rectangle2D.Double) symbol.get(0).params).width + gap;
+		}
+		// Labels below the symbols: name of ESSA/PSSA (green), other categories as text (violet)
+		if (Renderer.zoom >= 13) {
+			ArrayList<String> labels = new ArrayList<>();
+			ArrayList<Color> colours = new ArrayList<>();
+			String name = getName();
+			if ((name != null) && (cats.contains(CatREA.REA_ESSA) || cats.contains(CatREA.REA_PSSA))) {
+				labels.add(name);
+				colours.add(RestrictedAreas.Green);
+			}
+			AttMap atts = getAtts(feature.type, 0);
+			String values = (atts != null) ? S57val.stringValue(atts.get(Att.CATREA), Att.CATREA) : "";
+			for (String value : values.split(";")) {
+				if (!unlabelledCategories.contains(value)) {
+					String text = "";
+					for (String word : value.split("_")) {
+						text += (text.isEmpty() ? "" : " ") + word.substring(0, 1).toUpperCase() + word.substring(1);
+					}
+					labels.add(text);
+					colours.add(RestrictedAreas.Violet);
+				}
+			}
+			double y = row.isEmpty() ? -(labels.size() * 70) / 2.0 : height / 2 + 20;
+			for (int i = 0; i < labels.size(); i++) {
+				Renderer.labelText(labels.get(i), new Font("Arial", Font.ITALIC, 60), colours.get(i),
+						new Delta(Handle.TC, AffineTransform.getTranslateInstance(0, y)));
+				y += 70;
+			}
+		}
+	}
+
 	private static void areas() {
 		String name = getName();
 		switch (feature.type) {
@@ -487,13 +682,14 @@ public class Rules {
 			}
 			break;
 		case RESARE:
+			if (Renderer.zoom >= 12) {
+				restrictedArea();
+			}
+			break;
 		case MIPARE:
 		case DMPGRD:
 			if (Renderer.zoom >= 12) {
 				Renderer.lineSymbols(Areas.Restricted, 1.0, null, null, 0, Symbols.Mline);
-				if (testAttribute(feature.type, Att.CATREA, CatREA.REA_NWAK)) {
-					Renderer.symbol(Areas.NoWake);
-				}
 			}
 			break;
 		case PRCARE:

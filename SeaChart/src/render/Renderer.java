@@ -6,6 +6,7 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.Shape;
 import java.awt.RenderingHints;
 import java.awt.TexturePaint;
 import java.awt.font.FontRenderContext;
@@ -301,6 +302,41 @@ public final class Renderer {
                 }
             }
         }
+    }
+
+    // Band of the given width (symbol units) along the inside of an area boundary, like a MapCSS line with
+    // negative offset: the area is used as clip and the boundary is stroked with double width
+    public static void lineVectorInside(Color colour, double width) {
+        if (Rules.feature.geom.prim != Pflag.AREA)
+            return;
+        Path2D.Double p = new Path2D.Double();
+        p.setWindingRule(GeneralPath.WIND_EVEN_ODD);
+        GeomIterator git = map.new GeomIterator(Rules.feature.geom);
+        while (git.hasComp()) {
+            git.nextComp();
+            boolean first = true;
+            while (git.hasEdge()) {
+                git.nextEdge();
+                while (git.hasNode()) {
+                    Snode node = git.next();
+                    if (node == null) continue;
+                    Point2D point = context.getPoint(node);
+                    if (first) {
+                        p.moveTo(point.getX(), point.getY());
+                        first = false;
+                    } else {
+                        p.lineTo(point.getX(), point.getY());
+                    }
+                }
+            }
+            p.closePath();
+        }
+        Shape clip = g2.getClip();
+        g2.clip(p);
+        g2.setPaint(colour);
+        g2.setStroke(new BasicStroke((float) (2 * width * sScale), BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
+        g2.draw(p);
+        g2.setClip(clip);
     }
 
     public static void lineVector(LineStyle style) {

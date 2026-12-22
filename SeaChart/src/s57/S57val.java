@@ -3,6 +3,7 @@ package s57;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 
 import s57.S57att.Att;
 
@@ -515,7 +516,8 @@ public final class S57val { // S57 Attribute values lookup tables & methods
 
     public enum CatREA { REA_UNKN, REA_SFTY, REA_NANC, REA_NFSH, REA_NATR, REA_BRDS, REA_GRSV, REA_SEAL, REA_DEGR, REA_MILY, REA_HIST, REA_INST,
         REA_NASF, REA_STRD, REA_MINE, REA_NDIV, REA_TBAV, REA_PROH, REA_SWIM, REA_WAIT, REA_RSCH, REA_DREG, REA_FSNC, REA_ERES, REA_NWAK, REA_SWNG,
-        REA_WSKI, REA_ESSA, REA_PSSA, REA_DISA, REA_PSAR, REA_CRLS, REA_RECR }
+        REA_WSKI, REA_ESSA, REA_PSSA, REA_DISA, REA_PSAR, REA_CRLS, REA_RECR,
+        REA_DUCK, REA_SHRS, REA_SGRS, REA_KELP, REA_TRTL, REA_PNGN, REA_DLPH, REA_WHAL, REA_MRES }
 
     private static final EnumMap<CatREA, S57enum> Catrea = new EnumMap<>(CatREA.class); static {
         Catrea.put(CatREA.REA_UNKN, new S57enum(0, ""));
@@ -528,9 +530,14 @@ public final class S57val { // S57 Attribute values lookup tables & methods
         Catrea.put(CatREA.REA_WAIT, new S57enum(19, "waiting")); Catrea.put(CatREA.REA_RSCH, new S57enum(20, "research")); Catrea.put(CatREA.REA_DREG, new S57enum(21, "dredging"));
         Catrea.put(CatREA.REA_FSNC, new S57enum(22, "fish_sanctuary")); Catrea.put(CatREA.REA_ERES, new S57enum(23, "ecological_reserve")); Catrea.put(CatREA.REA_NWAK, new S57enum(24, "no_wake"));
         Catrea.put(CatREA.REA_SWNG, new S57enum(25, "swinging")); Catrea.put(CatREA.REA_WSKI, new S57enum(26, "water_skiing"));
-        Catrea.put(CatREA.REA_ESSA, new S57enum(27, "environmentally_sensitive")); Catrea.put(CatREA.REA_PSSA, new S57enum(28, "particularly_sensitive"));
-        Catrea.put(CatREA.REA_DISA, new S57enum(29, "disengagement")); Catrea.put(CatREA.REA_PSAR, new S57enum(30, "port_security")); Catrea.put(CatREA.REA_CRLS, new S57enum(31, "coral_sactuary"));
+        Catrea.put(CatREA.REA_ESSA, new S57enum(27, "essa")); Catrea.put(CatREA.REA_PSSA, new S57enum(28, "pssa"));
+        Catrea.put(CatREA.REA_DISA, new S57enum(29, "disengagement")); Catrea.put(CatREA.REA_PSAR, new S57enum(30, "port_security")); Catrea.put(CatREA.REA_CRLS, new S57enum(31, "coral_sanctuary"));
         Catrea.put(CatREA.REA_RECR, new S57enum(32, "recreation"));
+        Catrea.put(CatREA.REA_DUCK, new S57enum(33, "duck_sanctuary")); Catrea.put(CatREA.REA_SHRS, new S57enum(34, "seahorse_sanctuary"));
+        Catrea.put(CatREA.REA_SGRS, new S57enum(35, "seagrass_sanctuary")); Catrea.put(CatREA.REA_KELP, new S57enum(36, "kelp_sanctuary"));
+        Catrea.put(CatREA.REA_TRTL, new S57enum(37, "sea_turtle_sanctuary")); Catrea.put(CatREA.REA_PNGN, new S57enum(38, "penguin_sanctuary"));
+        Catrea.put(CatREA.REA_DLPH, new S57enum(39, "dolphin_sanctuary")); Catrea.put(CatREA.REA_WHAL, new S57enum(40, "whale_sanctuary"));
+        Catrea.put(CatREA.REA_MRES, new S57enum(41, "marine_reserve"));
     }
 
     public enum CatROD { ROD_UNKN, ROD_MWAY, ROD_MAJR, ROD_MINR, ROD_TRAK, ROD_MAJS, ROD_MINS, ROD_CRSG, ROD_PATH }
@@ -1648,7 +1655,14 @@ public final class S57val { // S57 Attribute values lookup tables & methods
         return "";
     }
 
+    private static final HashMap<String, String> CatreaAlias = new HashMap<>(); static { // Former OSM spellings of CATREA values
+        CatreaAlias.put("environmentally_sensitive", "essa"); CatreaAlias.put("particularly_sensitive", "pssa");
+        CatreaAlias.put("coral_sactuary", "coral_sanctuary");
+    }
+
     public static Enum<?> osmEnum(String val, Att att) { // Convert OSM attribute value string to SCM enumeration
+        if ((att == Att.CATREA) && CatreaAlias.containsKey(val))
+            val = CatreaAlias.get(val);
         EnumMap<?, ?> map = keys.get(att).map;
         Enum<?> unkn = null;
         if (map != null) {
