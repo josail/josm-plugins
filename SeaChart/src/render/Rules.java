@@ -476,8 +476,14 @@ public class Rules {
 		noWakeSymbol.addAll(Areas.NoWake);
 	}
 
-	// N34: wide red band for every area with seamark:restricted_area:category=minefield, whatever its seamark:type
-	// (also none) and restrictions
+	// N34: seamark:restricted_area:category=minefield with any seamark:type (also none); with seamark:type=obstruction
+	// also seamark:military_area:category=minefield
+	static boolean isMinefield() {
+		return testAttribute(Obj.RESARE, Att.CATREA, CatREA.REA_MINE)
+				|| ((feature.type == Obj.OBSTRN) && testAttribute(Obj.MIPARE, Att.CATMPA, CatMPA.MPA_MINE));
+	}
+
+	// N34: wide red band for every minefield, whatever its restrictions
 	static void minefields() {
 		if (Renderer.zoom < 12)
 			return;
@@ -485,7 +491,7 @@ public class Rules {
 		lists.add(Renderer.map.untyped);
 		for (ArrayList<Feature> list : lists) {
 			for (Feature f : list) {
-				if (testFeature(f) && testAttribute(Obj.RESARE, Att.CATREA, CatREA.REA_MINE))
+				if (testFeature(f) && isMinefield())
 					Renderer.lineVectorInside(bandRed, bandWide);
 			}
 		}
@@ -572,7 +578,8 @@ public class Rules {
 		boolean noFishing = rsts.contains(RstRST.RST_NFSH);
 		// Symbols in a row: protected categories first, then restrictions
 		ArrayList<Symbol> protSymbols = new ArrayList<>();
-		boolean unprotected = restricted;
+		boolean minefield = isMinefield();
+		boolean unprotected = restricted || minefield;
 		for (CatREA cat : cats) {
 			Symbol symbol = protectedSymbols.get(cat);
 			if ((symbol == RestrictedAreas.Fish) && noFishing)
@@ -597,7 +604,7 @@ public class Rules {
 			rstSymbols.add(noWakeSymbol);
 		rstSymbols.addAll(practiceSymbols()); // N30, N32
 		// Band inside the boundary; the band of minefields is drawn by minefields()
-		if (cats.contains(CatREA.REA_MINE)) {
+		if (minefield) {
 			// no second band
 		} else if (cats.contains(CatREA.REA_PSSA)) {
 			Renderer.lineVectorInside(bandGreen, bandWide);
@@ -656,6 +663,10 @@ public class Rules {
 					labels.add(text);
 					colours.add(RestrictedAreas.Violet);
 				}
+			}
+			if (minefield && !cats.contains(CatREA.REA_MINE)) { // from seamark:military_area:category
+				labels.add("Minefield");
+				colours.add(RestrictedAreas.Violet);
 			}
 			double y = row.isEmpty() ? -(labels.size() * 70) / 2.0 : height / 2 + 20;
 			for (int i = 0; i < labels.size(); i++) {
@@ -1704,6 +1715,8 @@ public class Rules {
 
 	private static void obstructions() {
 		if ((Renderer.zoom >= 12) && (feature.type == Obj.OBSTRN)) {
+			if ((feature.geom.prim == Pflag.AREA) && isMinefield())
+				restrictedArea(); // N34 as with seamark:type=restricted_area or military_area
 			if (getAttEnum(feature.type, Att.CATOBS) == CatOBS.OBS_BOOM) {
 				Renderer.lineVector(new LineStyle(Color.black, 5, new float[] { 20, 20 }, null));
 				if (Renderer.zoom >= 15) {
