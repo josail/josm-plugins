@@ -324,6 +324,7 @@ public class Rules {
 				if (testObject(Obj.FAIRWY)) for (Feature f : objects) if (testFeature(f)) areas();
 				if (testObject(Obj.DRGARE)) for (Feature f : objects) if (testFeature(f)) areas();
 				if (testObject(Obj.RESARE)) for (Feature f : objects) if (testFeature(f)) areas();
+				if (testObject(Obj.MIPARE)) for (Feature f : objects) if (testFeature(f)) areas();
 				if (testObject(Obj.PRCARE)) for (Feature f : objects) if (testFeature(f)) areas();
 				if (testObject(Obj.SPLARE)) for (Feature f : objects) if (testFeature(f)) areas();
 				if (testObject(Obj.SEAARE)) for (Feature f : objects) if (testFeature(f)) areas();
@@ -469,12 +470,15 @@ public class Rules {
 		noWakeSymbol.addAll(Areas.NoWake);
 	}
 
+	// Attributes are read from seamark:restricted_area:*, also for seamark:type=military_area (N31, N34)
 	@SuppressWarnings("unchecked")
 	static void restrictedArea() {
-		ArrayList<CatREA> cats = (ArrayList<CatREA>) getAttList(feature.type, Att.CATREA);
-		ArrayList<RstRST> rsts = (ArrayList<RstRST>) getAttList(feature.type, Att.RESTRN);
-		boolean restricted = hasAttribute(feature.type, Att.RESTRN);
-		boolean noEntry = rsts.contains(RstRST.RST_NENT) || cats.contains(CatREA.REA_MILY) || cats.contains(CatREA.REA_PROH);
+		ArrayList<CatREA> cats = (ArrayList<CatREA>) getAttList(Obj.RESARE, Att.CATREA);
+		ArrayList<RstRST> rsts = (ArrayList<RstRST>) getAttList(Obj.RESARE, Att.RESTRN);
+		boolean restricted = hasAttribute(Obj.RESARE, Att.RESTRN);
+		boolean noEntry = rsts.contains(RstRST.RST_NENT) || cats.contains(CatREA.REA_PROH);
+		// N31.1: military without no_entry has the wide band, but not the symbol of N31.2
+		boolean military = cats.contains(CatREA.REA_MILY);
 		boolean noFishing = rsts.contains(RstRST.RST_NFSH);
 		// Symbols in a row: protected categories first, then restrictions
 		ArrayList<Symbol> protSymbols = new ArrayList<>();
@@ -504,7 +508,7 @@ public class Rules {
 		// Band inside the boundary
 		if (cats.contains(CatREA.REA_PSSA)) {
 			Renderer.lineVectorInside(bandGreen, bandWide);
-		} else if (noEntry) {
+		} else if (noEntry || military) {
 			Renderer.lineVectorInside(bandViolet, bandWide);
 		} else if (restricted) {
 			Renderer.lineVectorInside(bandViolet, bandNarrow);
@@ -561,7 +565,7 @@ public class Rules {
 				labels.add(name);
 				colours.add(RestrictedAreas.Green);
 			}
-			AttMap atts = getAtts(feature.type, 0);
+			AttMap atts = getAtts(Obj.RESARE, 0);
 			String values = (atts != null) ? S57val.stringValue(atts.get(Att.CATREA), Att.CATREA) : "";
 			for (String value : values.split(";")) {
 				if (!unlabelledCategories.contains(value)) {
@@ -687,6 +691,11 @@ public class Rules {
 			}
 			break;
 		case MIPARE:
+			// N31.2 and N34 tagged as military_area with seamark:restricted_area:*; N30, N32, N33 are not drawn yet
+			if ((Renderer.zoom >= 12) && (hasAttribute(Obj.RESARE, Att.CATREA) || hasAttribute(Obj.RESARE, Att.RESTRN))) {
+				restrictedArea();
+			}
+			break;
 		case DMPGRD:
 			if (Renderer.zoom >= 12) {
 				Renderer.lineSymbols(Areas.Restricted, 1.0, null, null, 0, Symbols.Mline);

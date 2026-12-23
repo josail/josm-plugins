@@ -370,7 +370,7 @@ public final class S57val { // S57 Attribute values lookup tables & methods
     private static final EnumMap<CatMPA, S57enum> Catmpa = new EnumMap<>(CatMPA.class); static {
         Catmpa.put(CatMPA.MPA_UNKN, new S57enum(0, ""));
         Catmpa.put(CatMPA.MPA_PRCT, new S57enum(1, "practice")); Catmpa.put(CatMPA.MPA_TRPD, new S57enum(2, "torpedo")); Catmpa.put(CatMPA.MPA_SUBM, new S57enum(3, "submarine"));
-        Catmpa.put(CatMPA.MPA_FIRG, new S57enum(4, "firing")); Catmpa.put(CatMPA.MPA_MINL, new S57enum(5, "mine-laying")); Catmpa.put(CatMPA.MPA_SMLA, new S57enum(6, "small_arms"));
+        Catmpa.put(CatMPA.MPA_FIRG, new S57enum(4, "firing")); Catmpa.put(CatMPA.MPA_MINL, new S57enum(5, "mine_laying")); Catmpa.put(CatMPA.MPA_SMLA, new S57enum(6, "small_arms"));
     }
 
     public enum CatMOR { MOR_UNKN, MOR_DLPN, MOR_DDPN, MOR_BLRD, MOR_WALL, MOR_PILE, MOR_CHAN, MOR_BUOY, MOR_SHRP, MOR_AUTO, MOR_POST, MOR_WIRE, MOR_CABL, MOR_TROT }
@@ -1663,6 +1663,8 @@ public final class S57val { // S57 Attribute values lookup tables & methods
     public static Enum<?> osmEnum(String val, Att att) { // Convert OSM attribute value string to SCM enumeration
         if ((att == Att.CATREA) && CatreaAlias.containsKey(val))
             val = CatreaAlias.get(val);
+        if ((att == Att.CATMPA) && val.equals("mine-laying")) // former spelling
+            val = "mine_laying";
         EnumMap<?, ?> map = keys.get(att).map;
         Enum<?> unkn = null;
         if (map != null) {
