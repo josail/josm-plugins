@@ -477,10 +477,11 @@ public class Rules {
 	}
 
 	// N34: seamark:restricted_area:category=minefield with any seamark:type (also none); with seamark:type=obstruction
-	// also seamark:military_area:category=minefield
+	// or military_area also seamark:military_area:category=minefield
 	static boolean isMinefield() {
 		return testAttribute(Obj.RESARE, Att.CATREA, CatREA.REA_MINE)
-				|| ((feature.type == Obj.OBSTRN) && testAttribute(Obj.MIPARE, Att.CATMPA, CatMPA.MPA_MINE));
+				|| (((feature.type == Obj.OBSTRN) || (feature.type == Obj.MIPARE))
+						&& testAttribute(Obj.MIPARE, Att.CATMPA, CatMPA.MPA_MINE));
 	}
 
 	// N34: wide red band for every minefield, whatever its restrictions
@@ -784,7 +785,7 @@ public class Rules {
 		case MIPARE:
 			// N30, N32; with seamark:restricted_area:* also N31 and N34; N33 is not drawn yet
 			if (Renderer.zoom >= 12) {
-				if (hasAttribute(Obj.RESARE, Att.CATREA) || hasAttribute(Obj.RESARE, Att.RESTRN)) {
+				if (hasAttribute(Obj.RESARE, Att.CATREA) || hasAttribute(Obj.RESARE, Att.RESTRN) || isMinefield()) {
 					restrictedArea();
 				} else {
 					practiceArea();
