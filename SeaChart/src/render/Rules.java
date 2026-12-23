@@ -32,11 +32,13 @@ import s57.S57val.CatACH;
 import s57.S57val.CatCBL;
 import s57.S57val.CatCRN;
 import s57.S57val.CatDIS;
+import s57.S57val.CatDPG;
 import s57.S57val.CatHAF;
 import s57.S57val.CatLAM;
 import s57.S57val.CatLIT;
 import s57.S57val.CatLMK;
 import s57.S57val.CatMOR;
+import s57.S57val.CatMPA;
 import s57.S57val.CatNMK;
 import s57.S57val.CatOBS;
 import s57.S57val.CatOFP;
@@ -440,6 +442,8 @@ public class Rules {
 		lineSymbols.put(RestrictedAreas.NoEntry, RestrictedAreas.NoEntryLine);
 		lineSymbols.put(RestrictedAreas.NoAnchoring, RestrictedAreas.NoAnchoringLine);
 		lineSymbols.put(RestrictedAreas.NoFishing, RestrictedAreas.NoFishingLine);
+		lineSymbols.put(RestrictedAreas.Firing, RestrictedAreas.FiringLine);
+		lineSymbols.put(RestrictedAreas.MineLaying, RestrictedAreas.MineLayingLine);
 	}
 
 	// Categories that keep the magenta boundary even when combined with a protected category
@@ -468,6 +472,75 @@ public class Rules {
 	static {
 		noWakeSymbol.add(new Instr(Form.BBOX, new Rectangle2D.Double(-60, -60, 120, 120)));
 		noWakeSymbol.addAll(Areas.NoWake);
+	}
+
+	// Military practice areas from seamark:military_area:category: N30 (firing, small_arms, torpedo) also with
+	// seamark:type=restricted_area, N32 (mine_laying) only with seamark:type=military_area; both symbols if both apply
+	@SuppressWarnings("unchecked")
+	static ArrayList<Symbol> practiceSymbols() {
+		ArrayList<CatMPA> cats = (ArrayList<CatMPA>) getAttList(Obj.MIPARE, Att.CATMPA);
+		ArrayList<Symbol> symbols = new ArrayList<>();
+		if (cats.contains(CatMPA.MPA_FIRG) || cats.contains(CatMPA.MPA_SMLA) || cats.contains(CatMPA.MPA_TRPD))
+			symbols.add(RestrictedAreas.Firing);
+		if (cats.contains(CatMPA.MPA_MINL) && (feature.type == Obj.MIPARE))
+			symbols.add(RestrictedAreas.MineLaying);
+		return symbols;
+	}
+
+	// N30 and N32 without restrictions: dashed limit N1.2, symbols along it from z13 on and in the centre
+	static void practiceArea() {
+		ArrayList<Symbol> symbols = practiceSymbols();
+		if (symbols.isEmpty())
+			return;
+		boolean along = Renderer.zoom >= 13;
+		Symbol secsymb = along ? lineSymbols.get(symbols.get(0)) : null;
+		Symbol tersymb = (along && (symbols.size() > 1)) ? lineSymbols.get(symbols.get(1)) : null;
+		Renderer.lineSymbols(Areas.PracticeDash, 1.0, secsymb, tersymb, 6, Symbols.Mline);
+		symbolRow(symbols);
+	}
+
+	// N23.1, N23.2 and N24: T-line; explosives as a node: mine symbol; labels of areas from z15 on
+	static void dumpingGround() {
+		boolean explosives = testAttribute(Obj.DMPGRD, Att.CATDPG, CatDPG.DPG_EXPL);
+		if (feature.geom.prim == Pflag.POINT) {
+			if (explosives)
+				Renderer.symbol(RestrictedAreas.Mine, new Delta(Handle.CC));
+			return;
+		}
+		Renderer.lineSymbols(Areas.Restricted, 1.0, null, null, 0, Symbols.Mline);
+		if ((Renderer.zoom < 15) || (feature.geom.prim != Pflag.AREA))
+			return;
+		ArrayList<String> labels = new ArrayList<>();
+		if (explosives)
+			labels.add("Explosives Dumping Ground");
+		if (testAttribute(Obj.DMPGRD, Att.CATDPG, CatDPG.DPG_CHEM))
+			labels.add("Dumping Ground for Chemicals");
+		AttVal<?> status = feature.atts.get(Att.STATUS); // seamark:status belongs to the feature, not to the object
+		boolean disused = (status != null) && ((ArrayList<?>) status.val).contains(StsSTS.STS_NIUS);
+		double y = -35.0 * (labels.size() - 1);
+		for (String label : labels) {
+			Renderer.labelText(label + (disused ? " (disused)" : ""), new Font("Arial", Font.ITALIC, 60), RestrictedAreas.Violet,
+					new Delta(Handle.CC, AffineTransform.getTranslateInstance(0, y)));
+			y += 70;
+		}
+	}
+
+	// Symbols side by side in the centre of the area; returns the height of the row
+	static double symbolRow(ArrayList<Symbol> row) {
+		double gap = 20;
+		double width = -gap;
+		double height = 0;
+		for (Symbol symbol : row) {
+			Rectangle2D.Double bbox = (Rectangle2D.Double) symbol.get(0).params;
+			width += bbox.width + gap;
+			height = Math.max(height, bbox.height);
+		}
+		double x = -width / 2;
+		for (Symbol symbol : row) {
+			Renderer.symbol(symbol, new Delta(Handle.LC, AffineTransform.getTranslateInstance(x, 0)));
+			x += ((Rectangle2D.Double) symbol.get(0).params).width + gap;
+		}
+		return height;
 	}
 
 	// Attributes are read from seamark:restricted_area:*, also for seamark:type=military_area (N31, N34)
@@ -505,6 +578,7 @@ public class Rules {
 			rstSymbols.add(RestrictedAreas.NoDiving);
 		if (cats.contains(CatREA.REA_NWAK) || rsts.contains(RstRST.RST_NWAK))
 			rstSymbols.add(noWakeSymbol);
+		rstSymbols.addAll(practiceSymbols()); // N30, N32
 		// Band inside the boundary
 		if (cats.contains(CatREA.REA_PSSA)) {
 			Renderer.lineVectorInside(bandGreen, bandWide);
@@ -540,22 +614,9 @@ public class Rules {
 			tersymb = null;
 		}
 		Renderer.lineSymbols(Areas.Restricted, 1.0, secsymb, tersymb, ratio, green ? RestrictedAreas.Green : Symbols.Mline);
-		// Symbols side by side in the centre of the area
 		ArrayList<Symbol> row = new ArrayList<>(protSymbols);
 		row.addAll(rstSymbols);
-		double gap = 20;
-		double width = -gap;
-		double height = 0;
-		for (Symbol symbol : row) {
-			Rectangle2D.Double bbox = (Rectangle2D.Double) symbol.get(0).params;
-			width += bbox.width + gap;
-			height = Math.max(height, bbox.height);
-		}
-		double x = -width / 2;
-		for (Symbol symbol : row) {
-			Renderer.symbol(symbol, new Delta(Handle.LC, AffineTransform.getTranslateInstance(x, 0)));
-			x += ((Rectangle2D.Double) symbol.get(0).params).width + gap;
-		}
+		double height = symbolRow(row);
 		// Labels below the symbols: name of ESSA/PSSA (green), other categories as text (violet)
 		if (Renderer.zoom >= 13) {
 			ArrayList<String> labels = new ArrayList<>();
@@ -691,14 +752,18 @@ public class Rules {
 			}
 			break;
 		case MIPARE:
-			// N31.2 and N34 tagged as military_area with seamark:restricted_area:*; N30, N32, N33 are not drawn yet
-			if ((Renderer.zoom >= 12) && (hasAttribute(Obj.RESARE, Att.CATREA) || hasAttribute(Obj.RESARE, Att.RESTRN))) {
-				restrictedArea();
+			// N30, N32; with seamark:restricted_area:* also N31 and N34; N33 is not drawn yet
+			if (Renderer.zoom >= 12) {
+				if (hasAttribute(Obj.RESARE, Att.CATREA) || hasAttribute(Obj.RESARE, Att.RESTRN)) {
+					restrictedArea();
+				} else {
+					practiceArea();
+				}
 			}
 			break;
 		case DMPGRD:
 			if (Renderer.zoom >= 12) {
-				Renderer.lineSymbols(Areas.Restricted, 1.0, null, null, 0, Symbols.Mline);
+				dumpingGround();
 			}
 			break;
 		case PRCARE:

@@ -166,6 +166,14 @@ public final class Areas {
         Restricted.add(new Instr(Form.LINE, new Line2D.Double(0, -15, 17, -15)));
     }
 
+    /** Dash of the limit without permanent obstructions (INT-1 N1.2), like Restricted without the T tick */
+    public static final Symbol PracticeDash = new Symbol();
+    static {
+        PracticeDash.add(new Instr(Form.BBOX, new Rectangle2D.Double(-15, -30, 30, 30)));
+        PracticeDash.add(new Instr(Form.STRK, new BasicStroke(4, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND)));
+        PracticeDash.add(new Instr(Form.LINE, new Line2D.Double(0, 0, 0, -30)));
+    }
+
     public static final Symbol Rock = new Symbol();
     static {
         Rock.add(new Instr(Form.FILL, new Color(0x80c0ff)));
