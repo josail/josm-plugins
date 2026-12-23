@@ -514,13 +514,27 @@ public class Rules {
 	// N30 and N32 without restrictions: dashed limit N1.2, symbols along it from z13 on and in the centre
 	static void practiceArea() {
 		ArrayList<Symbol> symbols = practiceSymbols();
-		if (symbols.isEmpty())
-			return;
-		boolean along = Renderer.zoom >= 13;
-		Symbol secsymb = along ? lineSymbols.get(symbols.get(0)) : null;
-		Symbol tersymb = (along && (symbols.size() > 1)) ? lineSymbols.get(symbols.get(1)) : null;
-		Renderer.lineSymbols(Areas.PracticeDash, 1.0, secsymb, tersymb, 6, Symbols.Mline);
-		symbolRow(symbols);
+		double y = 0;
+		if (!symbols.isEmpty()) {
+			boolean along = Renderer.zoom >= 13;
+			Symbol secsymb = along ? lineSymbols.get(symbols.get(0)) : null;
+			Symbol tersymb = (along && (symbols.size() > 1)) ? lineSymbols.get(symbols.get(1)) : null;
+			Renderer.lineSymbols(Areas.PracticeDash, 1.0, secsymb, tersymb, 6, Symbols.Mline);
+			y = symbolRow(symbols) / 2 + 55;
+		}
+		String name = areaName();
+		if (name != null)
+			areaLabel(name, y);
+	}
+
+	// seamark:name of restricted, military and dumping areas, shown in the centre from z15 on; otherwise null
+	static String areaName() {
+		return ((Renderer.zoom >= 15) && (feature.geom.prim == Pflag.AREA)) ? getName() : null;
+	}
+
+	static void areaLabel(String text, double y) {
+		Renderer.labelText(text, new Font("Arial", Font.ITALIC, 60), RestrictedAreas.Violet,
+				new Delta(Handle.CC, AffineTransform.getTranslateInstance(0, y)));
 	}
 
 	// N23.1, N23.2 and N24: T-line; explosives as a node: mine symbol; labels of areas from z15 on
@@ -546,10 +560,14 @@ public class Rules {
 			labels.add("Explosives Dumping Ground");
 		if (testAttribute(Obj.DMPGRD, Att.CATDPG, CatDPG.DPG_CHEM))
 			labels.add("Dumping Ground for Chemicals");
+		if (disused)
+			labels.replaceAll(label -> label + " (disused)");
+		String name = areaName();
+		if ((name != null) && !labels.contains(name))
+			labels.add(name);
 		double y = mine ? height / 2 + 55 : -35.0 * (labels.size() - 1);
 		for (String label : labels) {
-			Renderer.labelText(label + (disused ? " (disused)" : ""), new Font("Arial", Font.ITALIC, 60), RestrictedAreas.Violet,
-					new Delta(Handle.CC, AffineTransform.getTranslateInstance(0, y)));
+			areaLabel(label, y);
 			y += 70;
 		}
 	}
@@ -649,7 +667,8 @@ public class Rules {
 		ArrayList<Symbol> row = new ArrayList<>(protSymbols);
 		row.addAll(rstSymbols);
 		double height = symbolRow(row);
-		// Labels below the symbols: name of ESSA/PSSA (green), other categories as text (violet)
+		// Labels below the symbols: name of ESSA/PSSA (green), other categories as text (violet), from z15 on
+		// seamark:name (violet)
 		if (Renderer.zoom >= 13) {
 			ArrayList<String> labels = new ArrayList<>();
 			ArrayList<Color> colours = new ArrayList<>();
@@ -672,6 +691,11 @@ public class Rules {
 			}
 			if (minefield && !cats.contains(CatREA.REA_MINE)) { // from seamark:military_area:category
 				labels.add("Minefield");
+				colours.add(RestrictedAreas.Violet);
+			}
+			String areaName = areaName();
+			if ((areaName != null) && !labels.contains(areaName)) {
+				labels.add(areaName);
 				colours.add(RestrictedAreas.Violet);
 			}
 			double y = row.isEmpty() ? -(labels.size() * 70) / 2.0 : height / 2 + 20;
