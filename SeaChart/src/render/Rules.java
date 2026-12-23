@@ -325,6 +325,7 @@ public class Rules {
 				if (testObject(Obj.OSPARE)) for (Feature f : objects) if (testFeature(f)) areas();
 				if (testObject(Obj.FAIRWY)) for (Feature f : objects) if (testFeature(f)) areas();
 				if (testObject(Obj.DRGARE)) for (Feature f : objects) if (testFeature(f)) areas();
+				minefields();
 				if (testObject(Obj.RESARE)) for (Feature f : objects) if (testFeature(f)) areas();
 				if (testObject(Obj.MIPARE)) for (Feature f : objects) if (testFeature(f)) areas();
 				if (testObject(Obj.PRCARE)) for (Feature f : objects) if (testFeature(f)) areas();
@@ -464,6 +465,7 @@ public class Rules {
 	// areas without restriction get no band
 	static final Color bandGreen = new Color(0x4d008e00, true);
 	static final Color bandViolet = new Color(0x4d8e008e, true);
+	static final Color bandRed = new Color(0x4dff0000, true); // N34, replaces the other bands
 	static final double bandWide = 60;
 	static final double bandNarrow = 20;
 
@@ -472,6 +474,21 @@ public class Rules {
 	static {
 		noWakeSymbol.add(new Instr(Form.BBOX, new Rectangle2D.Double(-60, -60, 120, 120)));
 		noWakeSymbol.addAll(Areas.NoWake);
+	}
+
+	// N34: wide red band for every area with seamark:restricted_area:category=minefield, whatever its seamark:type
+	// (also none) and restrictions
+	static void minefields() {
+		if (Renderer.zoom < 12)
+			return;
+		ArrayList<ArrayList<Feature>> lists = new ArrayList<>(Renderer.map.features.values());
+		lists.add(Renderer.map.untyped);
+		for (ArrayList<Feature> list : lists) {
+			for (Feature f : list) {
+				if (testFeature(f) && testAttribute(Obj.RESARE, Att.CATREA, CatREA.REA_MINE))
+					Renderer.lineVectorInside(bandRed, bandWide);
+			}
+		}
 	}
 
 	// Military practice areas from seamark:military_area:category: N30 (firing, small_arms, torpedo) also with
@@ -579,8 +596,10 @@ public class Rules {
 		if (cats.contains(CatREA.REA_NWAK) || rsts.contains(RstRST.RST_NWAK))
 			rstSymbols.add(noWakeSymbol);
 		rstSymbols.addAll(practiceSymbols()); // N30, N32
-		// Band inside the boundary
-		if (cats.contains(CatREA.REA_PSSA)) {
+		// Band inside the boundary; the band of minefields is drawn by minefields()
+		if (cats.contains(CatREA.REA_MINE)) {
+			// no second band
+		} else if (cats.contains(CatREA.REA_PSSA)) {
 			Renderer.lineVectorInside(bandGreen, bandWide);
 		} else if (noEntry || military) {
 			Renderer.lineVectorInside(bandViolet, bandWide);

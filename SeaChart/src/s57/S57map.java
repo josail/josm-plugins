@@ -229,6 +229,7 @@ public class S57map { // S57/OSM map generation methods
     public NodeTab nodes;
     public EdgeTab edges;
     public FtrMap features;
+    public ArrayList<Feature> untyped; // OSM elements with seamark:restricted_area:* but without a valid seamark:type
     public FtrTab index;
     public long xref;
 
@@ -244,6 +245,7 @@ public class S57map { // S57/OSM map generation methods
         edges = new EdgeTab();      // All edges in map
         feature = new Feature();    // Current feature being built
         features = new FtrMap();    // All features in map, grouped by type
+        untyped = new ArrayList<>(); // Features without type, not contained in features
         index = new FtrTab();       // Feature look-up table
         bounds = new MapBounds();
         cref = 0x0000ffffffff0000L; // Compound reference generator
@@ -518,6 +520,8 @@ public class S57map { // S57/OSM map generation methods
                     features.put(feature.type, new ArrayList<Feature>());
                 }
                 features.get(feature.type).add(feature);
+            } else if (feature.objs.containsKey(Obj.RESARE)) {
+                untyped.add(feature);
             }
             for (KeyVal<?> kvx : osm) {
                 Feature base = new Feature();
