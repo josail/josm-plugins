@@ -532,16 +532,21 @@ public class Rules {
 			return;
 		}
 		Renderer.lineSymbols(Areas.Restricted, 1.0, null, null, 0, Symbols.Mline);
-		if ((Renderer.zoom < 15) || (feature.geom.prim != Pflag.AREA))
+		if (feature.geom.prim != Pflag.AREA)
+			return;
+		AttVal<?> status = feature.atts.get(Att.STATUS); // seamark:status belongs to the feature, not to the object
+		boolean disused = (status != null) && ((ArrayList<?>) status.val).contains(StsSTS.STS_NIUS);
+		// N23.1: mine symbol in the centre, labels below; N23.2 (disused) only with label
+		boolean mine = explosives && !disused;
+		double height = mine ? symbolRow(new ArrayList<>(Arrays.asList(RestrictedAreas.Mine))) : 0;
+		if (Renderer.zoom < 15)
 			return;
 		ArrayList<String> labels = new ArrayList<>();
 		if (explosives)
 			labels.add("Explosives Dumping Ground");
 		if (testAttribute(Obj.DMPGRD, Att.CATDPG, CatDPG.DPG_CHEM))
 			labels.add("Dumping Ground for Chemicals");
-		AttVal<?> status = feature.atts.get(Att.STATUS); // seamark:status belongs to the feature, not to the object
-		boolean disused = (status != null) && ((ArrayList<?>) status.val).contains(StsSTS.STS_NIUS);
-		double y = -35.0 * (labels.size() - 1);
+		double y = mine ? height / 2 + 55 : -35.0 * (labels.size() - 1);
 		for (String label : labels) {
 			Renderer.labelText(label + (disused ? " (disused)" : ""), new Font("Arial", Font.ITALIC, 60), RestrictedAreas.Violet,
 					new Delta(Handle.CC, AffineTransform.getTranslateInstance(0, y)));
