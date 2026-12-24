@@ -669,10 +669,11 @@ public class S57map { // S57/OSM map generation methods
                         if ((sort.prim == Pflag.AREA) && (first != last)) {
                             return false;
                         }
-                        if (outin) {
-                            if (sweep != 0) {
-                                return false;
-                            }
+                        if (outin && (sweep != 0) && (sort.prim != Pflag.AREA)) {
+                            return false;
+                        }
+                        // an area may have several outer rings: the inner ones follow after the last outer ring
+                        if (outin && (sweep == 0)) {
                             outer = inner;
                             outin = false;
                             sweep = outer.elems.size();
@@ -692,9 +693,10 @@ public class S57map { // S57/OSM map generation methods
                 int ic = 0;
                 while (ie < feature.geom.elems.size()) {
                     double area = calcArea(feature.geom, ic);
-                    if (ie == 0)
-                        feature.geom.area = Math.abs(area) * 3444 * 3444;
-                    if (((ie == 0) && (area < 0.0)) || ((ie > 0) && (area >= 0.0))) {
+                    boolean exterior = ic < feature.geom.outers;
+                    if (exterior)
+                        feature.geom.area += Math.abs(area) * 3444 * 3444;
+                    if ((exterior && (area < 0.0)) || (!exterior && (area >= 0.0))) {
                         ArrayList<Prim> tmp = new ArrayList<>();
                         for (int i = 0; i < feature.geom.comps.get(ic).size; i++) {
                             Prim p = feature.geom.elems.remove(ie);
@@ -946,13 +948,27 @@ public class S57map { // S57/OSM map generation methods
             }
             return new Snode(llat + ((lat - llat) * harc / sarc), llon + ((lon - llon) * harc / sarc));
         case AREA:
+            // several outer rings: symbol and label belong into the largest one
+            int largest = -1;
+            if (feature.geom.outers > 1) {
+                double max = -1;
+                for (int i = 0; i < feature.geom.outers; i++) {
+                    double area = Math.abs(calcArea(feature.geom, i));
+                    if (area > max) {
+                        max = area;
+                        largest = i;
+                    }
+                }
+            }
             git = new GeomIterator(feature.geom);
-            while (git.hasComp()) {
+            for (int ic = 0; git.hasComp(); ic++) {
                 git.nextComp();
                 while (git.hasEdge()) {
                     git.nextEdge();
                     while (git.hasNode()) {
                         Snode node = git.next();
+                        if ((largest >= 0) && (ic != largest))
+                            continue;
                         lat = node.lat;
                         lon = node.lon;
                         if (first) {

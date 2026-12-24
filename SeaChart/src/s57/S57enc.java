@@ -287,7 +287,13 @@ public final class S57enc { // S57 ENC file generation
 
                 ArrayList<Fparams> geom = new ArrayList<>();
                 int outers = 0;
-                outers = (feature.geom.prim == Pflag.POINT) ? 1 : feature.geom.comps.get(0).size;
+                if (feature.geom.prim == Pflag.POINT) {
+                    outers = 1;
+                } else {
+                    for (int i = 0; i < Math.max(1, feature.geom.outers); i++) {
+                        outers += feature.geom.comps.get(i).size;
+                    }
+                }
                 for (Prim elem : feature.geom.elems) {
                     if (feature.geom.prim == Pflag.POINT) {
                         if (obj == Obj.SOUNDG) {
