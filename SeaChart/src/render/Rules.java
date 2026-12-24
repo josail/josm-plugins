@@ -511,11 +511,20 @@ public class Rules {
 		return symbols;
 	}
 
-	// N30 and N32 without restrictions: dashed limit N1.2, symbols along it from z13 on and in the centre
+	// Thin violet band for practice areas with firing (N30, also small_arms and torpedo) or mine_laying (N32), also with
+	// these values in seamark:restricted_area:category
+	@SuppressWarnings("unchecked")
+	static boolean isPracticeArea() {
+		ArrayList<CatREA> cats = (ArrayList<CatREA>) getAttList(Obj.RESARE, Att.CATREA);
+		return !practiceSymbols().isEmpty() || cats.contains(CatREA.REA_FIRG) || cats.contains(CatREA.REA_MINL);
+	}
+
+	// N30 and N32 without restrictions: thin violet band, dashed limit N1.2, symbols along it from z13 on and in the centre
 	static void practiceArea() {
 		ArrayList<Symbol> symbols = practiceSymbols();
 		double y = 0;
 		if (!symbols.isEmpty()) {
+			Renderer.lineVectorInside(bandViolet, bandNarrow);
 			boolean along = Renderer.zoom >= 13;
 			Symbol secsymb = along ? lineSymbols.get(symbols.get(0)) : null;
 			Symbol tersymb = (along && (symbols.size() > 1)) ? lineSymbols.get(symbols.get(1)) : null;
@@ -634,7 +643,7 @@ public class Rules {
 			Renderer.lineVectorInside(bandGreen, bandWide);
 		} else if (noEntry || military) {
 			Renderer.lineVectorInside(bandViolet, bandWide);
-		} else if (restricted) {
+		} else if (restricted || isPracticeArea()) {
 			Renderer.lineVectorInside(bandViolet, bandNarrow);
 		} else if (green) {
 			Renderer.lineVectorInside(bandGreen, bandNarrow);
