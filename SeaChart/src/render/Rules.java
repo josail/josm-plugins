@@ -499,14 +499,14 @@ public class Rules {
 	}
 
 	// Military practice areas from seamark:military_area:category: N30 (firing, small_arms, torpedo) also with
-	// seamark:type=restricted_area, N32 (mine_laying) only with seamark:type=military_area; both symbols if both apply
+	// seamark:type=restricted_area, N32 (mine_laying) likewise; both symbols if both apply
 	@SuppressWarnings("unchecked")
 	static ArrayList<Symbol> practiceSymbols() {
 		ArrayList<CatMPA> cats = (ArrayList<CatMPA>) getAttList(Obj.MIPARE, Att.CATMPA);
 		ArrayList<Symbol> symbols = new ArrayList<>();
 		if (cats.contains(CatMPA.MPA_FIRG) || cats.contains(CatMPA.MPA_SMLA) || cats.contains(CatMPA.MPA_TRPD))
 			symbols.add(RestrictedAreas.Firing);
-		if (cats.contains(CatMPA.MPA_MINL) && (feature.type == Obj.MIPARE))
+		if (cats.contains(CatMPA.MPA_MINL) && ((feature.type == Obj.MIPARE) || (feature.type == Obj.RESARE)))
 			symbols.add(RestrictedAreas.MineLaying);
 		return symbols;
 	}
