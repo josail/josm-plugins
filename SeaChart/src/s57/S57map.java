@@ -213,6 +213,7 @@ public class S57map { // S57/OSM map generation methods
         public AttMap atts;        // Feature attributes
         public RelTab rels;        // Related objects
         public ObjMap objs;        // Slave object attributes
+        public String ref;         // OSM tag ref=*, null if not set
 
         public Feature() {
             id = 0;
@@ -487,6 +488,8 @@ public class S57map { // S57/OSM map generation methods
                     }
                 }
             }
+        } else if (key.equals("ref")) {
+            feature.ref = val;
         } else if (!sea) {
             S57osm.OSMtag(osm, key, val);
         }

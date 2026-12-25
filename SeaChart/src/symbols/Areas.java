@@ -56,7 +56,7 @@ public final class Areas {
     static {
         Cable.add(new Instr(Form.BBOX, new Rectangle2D.Double(-30, -60, 60, 60)));
         Cable.add(new Instr(Form.STRK, new BasicStroke(8, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)));
-        Cable.add(new Instr(Form.FILL, new Color(0xc480ff)));
+        Cable.add(new Instr(Form.FILL, Symbols.Msymb));
         Path2D.Double p = new Path2D.Double(); p.moveTo(0, 0); p.curveTo(-13, -13, -13, -17, 0, -30); p.curveTo(13, -43, 13, -47, 0, -60);
         Cable.add(new Instr(Form.PLIN, p));
     }
@@ -126,7 +126,7 @@ public final class Areas {
     public static final Symbol LinePlane = new Symbol();
     static {
         LinePlane.add(new Instr(Form.BBOX, new Rectangle2D.Double(-30, -60, 60, 90)));
-        LinePlane.add(new Instr(Form.FILL, new Color(0xc480ff)));
+        LinePlane.add(new Instr(Form.FILL, Symbols.Msymb));
         LinePlane.add(new Instr(Form.SYMB, new Symbols.SubSymbol(Areas.Plane, 0.5, 0, 0, null, new Delta(Handle.CC, AffineTransform.getRotateInstance(Math.toRadians(-90.0))))));
     }
 
@@ -143,7 +143,7 @@ public final class Areas {
     public static final Symbol NoWake = new Symbol();
     static {
         NoWake.add(new Instr(Form.STRK, new BasicStroke(12, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER)));
-        NoWake.add(new Instr(Form.FILL, new Color(0xa30075)));
+        NoWake.add(new Instr(Form.FILL, Symbols.Msymb));
         Path2D.Double p = new Path2D.Double(); p.moveTo(-60, 20); p.curveTo(-28, 20, -32, 0, 0, 0); p.curveTo(32, 0, 28, 20, 60, 20); p.moveTo(-60, 0); p.curveTo(-28, 0, -32, -20, 0, -20); p.curveTo(32, -20, 28, 0, 60, 0);
         NoWake.add(new Instr(Form.PLIN, p));
         NoWake.add(new Instr(Form.STRK, new BasicStroke(4, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER)));
@@ -330,7 +330,7 @@ public final class Areas {
     }
 
     /** Area fill of J13.4: two staggered copies of the point symbol, as in J13.4gn.seagrass.MapCSS.shader.svg */
-    public static final FillPattern Seagrass = new FillPattern(SeagrassP, 0.15, new double[][] {{8.9, 8.3}, {23, 23.5}});
+    public static final FillPattern Seagrass = new FillPattern(SeagrassP, 0.15, 32, new double[][] {{8.9, 8.3}, {23, 23.5}});
 
     public static final Symbol Rocks = new Symbol();
     static {
@@ -369,6 +369,6 @@ public final class Areas {
         KelpP.add(new Instr(Form.PLIN, p));
     }
 
-    /** Area fill of J13.2: staggered copies of the point symbol, as in J13.2br.weedkelp.MapCSS.shader.svg */
-    public static final FillPattern Kelp = new FillPattern(KelpP, 0.15, new double[][] {{9.6, 3.8}, {22.4, 11.9}, {9.8, 20.1}, {22.2, 28.2}});
+    /** Area fill of J13.2: two copies of the point symbol, staggered by half a cell in both directions */
+    public static final FillPattern Kelp = new FillPattern(KelpP, 0.15, 24, new double[][] {{6, 6}, {18, 18}});
 }

@@ -80,7 +80,7 @@ public final class Beacons {
         FogSignal.add(new Instr(Form.FILL, Color.black));
         FogSignal.add(new Instr(Form.ELPS, new Ellipse2D.Double(-10, -10, 20, 20)));
         FogSignal.add(new Instr(Form.STRK, new BasicStroke(10, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND)));
-        FogSignal.add(new Instr(Form.FILL, new Color(0xd400d4)));
+        FogSignal.add(new Instr(Form.FILL, Symbols.Msymb));
         FogSignal.add(new Instr(Form.EARC, new Arc2D.Double(-120.0, -120.0, 240.0, 240.0, 190.0, 50.0, Arc2D.OPEN)));
         FogSignal.add(new Instr(Form.EARC, new Arc2D.Double(-92.5, -92.5, 185.0, 185.0, 190.0, 50.0, Arc2D.OPEN)));
         FogSignal.add(new Instr(Form.EARC, new Arc2D.Double(-65.0, -65.0, 130.0, 130.0, 190.0, 50.0, Arc2D.OPEN)));
@@ -164,7 +164,7 @@ public final class Beacons {
     public static final Symbol RadarStation = new Symbol();
     static {
         RadarStation.add(new Instr(Form.STRK, new BasicStroke(2.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND)));
-        RadarStation.add(new Instr(Form.FILL, new Color(0xd400d4)));
+        RadarStation.add(new Instr(Form.FILL, Symbols.Msymb));
         RadarStation.add(new Instr(Form.ELPS, new Ellipse2D.Double(-150, -150, 300, 300)));
     }
 

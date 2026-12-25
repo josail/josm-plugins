@@ -180,6 +180,57 @@ public class Rules {
 		}
 	}
 
+	// seamark:information, or the information of the object itself; null without a value
+	static String getInformation() {
+		AttVal<?> info = feature.atts.get(Att.INFORM);
+		String text = (info != null) ? (String) info.val : getAttStr(feature.type, Att.INFORM);
+		text = text.replace("&quot;", "\"").replaceAll("\\s+", " ").trim();
+		return text.isEmpty() ? null : text;
+	}
+
+	// Breaks a text into at most max lines of about width characters; a longer text ends with an ellipsis
+	static ArrayList<String> wrap(String text, int width, int max) {
+		ArrayList<String> lines = new ArrayList<>();
+		String rest = text;
+		while (!rest.isEmpty()) {
+			if (rest.length() <= width) {
+				lines.add(rest);
+				break;
+			}
+			int cut = rest.lastIndexOf(' ', width);
+			if (cut <= 0)
+				cut = width;
+			if (lines.size() == max - 1) {
+				lines.add(rest.substring(0, cut).trim() + "\u2026");
+				break;
+			}
+			lines.add(rest.substring(0, cut).trim());
+			rest = rest.substring(cut).trim();
+		}
+		return lines;
+	}
+
+	// N10 to N14: name and status from z15 on and information from z16 on, line by line below the symbol; y is the top
+	static void anchorText(String name, String status, Color colour, double y) {
+		if (Renderer.zoom < 15)
+			return;
+		if (name != null) {
+			Renderer.labelText(name, new Font("Arial", Font.BOLD, 50), colour, new Delta(Handle.TC, AffineTransform.getTranslateInstance(0, y)));
+			y += 60;
+		}
+		if (status != null) {
+			Renderer.labelText(status, new Font("Arial", Font.PLAIN, 50), colour, new Delta(Handle.TC, AffineTransform.getTranslateInstance(0, y)));
+			y += 60;
+		}
+		String info = (Renderer.zoom >= 16) ? getInformation() : null;
+		if (info != null) {
+			for (String line : wrap(info, 30, 3)) {
+				Renderer.labelText(line, new Font("Arial", Font.ITALIC, 40), colour, new Delta(Handle.TC, AffineTransform.getTranslateInstance(0, y)));
+				y += 48;
+			}
+		}
+	}
+
 	static AttMap getAtts(Obj obj, int idx) {
 		HashMap<Integer, AttMap> objs = feature.objs.get(obj);
 		if (objs == null)
@@ -463,12 +514,12 @@ public class Rules {
 			"whale_sanctuary", "marine_reserve", "ecological_reserve", "nature_reserve", "essa", "pssa", "no_wake", "maximum_speed",
 			"navigational_aid_safety", "safety", "military"));
 
-	// Translucent bands inside the boundary as in MapCSS v016 (30 %, #008e00 / #8e008e, widths 16 px and 5 px):
+	// Translucent bands inside the boundary as in MapCSS v016 (30 %, #008e00 / #a30075, widths 16 px and 5 px):
 	// PSSA green and no entry/prohibited/military violet wide; other environmentally protected areas without
 	// restriction green and areas with other restrictions violet at one third of that width; other restricted
 	// areas without restriction get no band
 	static final Color bandGreen = new Color(0x4d008e00, true);
-	static final Color bandViolet = new Color(0x4d8e008e, true);
+	static final Color bandViolet = new Color(0x4da30075, true);
 	static final Color bandRed = new Color(0x4dff0000, true); // N34, replaces the other bands
 	static final double bandWide = 60;
 	static final double bandNarrow = 20;
@@ -892,7 +943,7 @@ public class Rules {
 			case SEA_SHOL:
 				if (Renderer.zoom >= 14) {
 					if (feature.geom.prim == Pflag.AREA) {
-						Renderer.lineVector(new LineStyle(new Color(0xc480ff), 4, new float[] { 25, 25 }));
+						Renderer.lineVector(new LineStyle(Symbols.Msymb, 4, new float[] { 25, 25 }));
 						if (name != null) {
 							Renderer.labelText(name, new Font("Arial", Font.ITALIC, 75), Color.black, new Delta(Handle.BC, AffineTransform.getTranslateInstance(0, -40)));
 							Renderer.labelText("(Shoal)", new Font("Arial", Font.PLAIN, 60), Color.black, new Delta(Handle.BC, AffineTransform.getTranslateInstance(0, 20)));
@@ -1070,7 +1121,7 @@ public class Rules {
 			if (Renderer.zoom >= 12) {
 				Renderer.symbol(Areas.Seaplane, new Scheme(Symbols.Msymb));
 				Renderer.lineSymbols(Areas.Restricted, 0.5, Areas.LinePlane, null, 10, Symbols.Mline);
-				addName(15, new Font("Arial", Font.BOLD, 80), new Delta(Handle.BC, AffineTransform.getTranslateInstance(0, -90)));
+				anchorText(name, null, Symbols.Msymb, 75);
 			}
 			break;
 		case CBLARE:
@@ -1382,7 +1433,10 @@ public class Rules {
 			if (Renderer.zoom >= 14) {
 				Renderer.symbol(Harbours.AnchorSlim, new Scheme(Symbols.Msymb));
 				if (Renderer.zoom >= 15) {
-					Renderer.labelText(name == null ? "" : name, new Font("Arial", Font.PLAIN, 30), Symbols.Msymb, LabelStyle.RRCT, Symbols.Msymb, Color.white, new Delta(Handle.BC));
+					// N11: ref in the oval; without ref a short name, usually the number of the berth
+					String number = (feature.ref != null) ? feature.ref : ((name != null) && (name.length() <= 4)) ? name : null;
+					Renderer.labelText(number == null ? "" : number, new Font("Arial", Font.PLAIN, 30), Symbols.Msymb, LabelStyle.RRCT, Symbols.Msymb, Color.white, new Delta(Handle.BC));
+					anchorText(((name != null) && name.equals(number)) ? null : name, null, Symbols.Msymb, 65);
 				}
 			}
 			if (getAttVal(Obj.ACHBRT, Att.RADIUS) != null) {
@@ -1399,10 +1453,11 @@ public class Rules {
 		case ACHARE:
 			if (Renderer.zoom >= 12) {
 				ArrayList<CatACH> cats = (ArrayList<CatACH>) getAttList(Obj.ACHARE, Att.CATACH);
+				// N10, reported anchorage, black in INT-1: a node without category, ref and status
+				Color colour = ((feature.geom.prim == Pflag.POINT) && (feature.ref == null) && !hasAttribute(Obj.ACHARE, Att.CATACH)
+						&& !hasAttribute(Obj.ACHARE, Att.STATUS) && !feature.atts.containsKey(Att.STATUS)) ? Color.black : Symbols.Msymb;
 				if (feature.geom.prim != Pflag.AREA) {
-					boolean reported = (feature.geom.prim == Pflag.POINT) && (name == null) && !hasAttribute(Obj.ACHARE, Att.CATACH)
-							&& !hasAttribute(Obj.ACHARE, Att.STATUS);
-					Renderer.symbol(Harbours.Anchorage, new Scheme(reported ? Color.black : Symbols.Msymb)); // INT-1 N10 is black
+					Renderer.symbol(Harbours.Anchorage, new Scheme(colour));
 				} else {
 					if (cats.contains(CatACH.ACH_SMCM)) {
 						Renderer.symbol(Buoys.Shapes.get(BoySHP.BOY_SPHR), new Scheme(Symbols.Msymb));
@@ -1412,14 +1467,11 @@ public class Rules {
 					}
 					Renderer.lineSymbols(Areas.Restricted, 1.0, Areas.LineAnchor, null, 10, Symbols.Mline);
 				}
-				addName(15, new Font("Arial", Font.BOLD, 60), Symbols.Mline, new Delta(Handle.LC, AffineTransform.getTranslateInstance(70, 0)));
-				ArrayList<StsSTS> sts = (ArrayList<StsSTS>) getAttList(Obj.ACHARE, Att.STATUS);
-				if (Renderer.zoom >= 15 && sts.contains(StsSTS.STS_RESV)) {
-					Renderer.labelText("Reserved", new Font("Arial", Font.PLAIN, 50), Symbols.Mline, new Delta(Handle.TC, AffineTransform.getTranslateInstance(0, 70)));
-				}
 				boolean tall = cats.contains(CatACH.ACH_EXPL) || cats.contains(CatACH.ACH_QUAR) || cats.contains(CatACH.ACH_SEAP);
 				int step = tall ? 100 : 60; // the symbols need more height than the texts
 				int dy = (cats.size() - 1) * -step / 2;
+				ArrayList<StsSTS> sts = (ArrayList<StsSTS>) getAttList(Obj.ACHARE, Att.STATUS);
+				anchorText(name, sts.contains(StsSTS.STS_RESV) ? "Reserved" : null, colour, Math.max(70, (tall ? 82 : 35) - dy));
 				for (CatACH cat : cats) {
 					switch (cat) {
 					case ACH_DEEP:

@@ -168,6 +168,8 @@ public final class Jrender {
         map = new S57map(true);
         S57osm.OSMmap(in, map, false);
         context = new Context();
+        int border = (zoom < 12) ? (256 / (int) (Math.pow(2, (11 - zoom)))) : 256;
+        Renderer.patternOrigin = new Point2D.Double(xtile * 256.0 - border, ytile * 256.0 - border);
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(256, 256, BufferedImage.TYPE_INT_ARGB), "png", bos);
         empty = bos.size();

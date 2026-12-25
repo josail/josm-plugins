@@ -31,9 +31,9 @@ public final class Symbols {
     //    public static final Color Bwater = new Color(0x78acd2);
     public static final Color Bwater = new Color(0x9bc5e3);
     public static final Color Gdries = new Color(0x689868);
-    public static final Color Mline = new Color(0x9a6078);
+    public static final Color Mline = new Color(0xa30075);
     public static final Color Msymb = new Color(0xa30075);
-    public static final Color Mtss = new Color(0xc0c480ff, true);
+    public static final Color Mtss = new Color(0x66a30075, true);
 
     public enum Form {
         BBOX, STRK, COLR, FILL, LINE, RECT, RRCT, ELPS, EARC, PLIN, PGON, RSHP, TEXT, SYMB, N1, N2, P1, P2, H2, H3, H4, H5, V2, V3, D2, D3, D4, B1, S2, S3, S4, C2, X2
@@ -181,33 +181,50 @@ public final class Symbols {
 
     /** Seamless area fill made of copies of one symbol. The image is drawn once per size and then reused. */
     public static class FillPattern {
-        /** Edge length of the cell to which scale and offsets refer */
-        private static final double CELL = 32;
+        /** Cell size of 32 is drawn with the nominal size in pixels, other cells in proportion */
+        private static final double NOMINAL = 32;
         private final Symbol symbol;
         private final double scale;
+        private final double cell;
         private final double[][] offsets;
         private BufferedImage image;
+        private float stroke;
 
-        public FillPattern(Symbol isymbol, double iscale, double[][] ioffsets) {
+        public FillPattern(Symbol isymbol, double iscale, double icell, double[][] ioffsets) {
             symbol = isymbol;
             scale = iscale;
+            cell = icell;
             offsets = ioffsets;
         }
 
-        /** Returns the square cell with an edge length of size pixels. */
-        public synchronized BufferedImage image(int size) {
-            if ((image == null) || (image.getWidth() != size)) {
+        /**
+         * Returns the square cell.
+         * @param nominal edge length in pixels of a cell of 32 units
+         * @param istroke factor for the line width of the symbol
+         */
+        public synchronized BufferedImage image(int nominal, float istroke) {
+            int size = (int) Math.round(nominal * cell / NOMINAL);
+            if ((image == null) || (image.getWidth() != size) || (stroke != istroke)) {
+                stroke = istroke;
+                Symbol thin = new Symbol();
+                for (Instr instr : symbol) {
+                    thin.add((instr.type == Form.STRK) ? new Instr(Form.STRK, thinner((BasicStroke) instr.params, istroke)) : instr);
+                }
                 image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
                 Graphics2D g2 = image.createGraphics();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-                g2.scale(size / CELL, size / CELL);
+                g2.scale(size / cell, size / cell);
                 for (double[] offset : offsets) {
-                    drawSymbol(g2, symbol, scale, offset[0], offset[1], null, null);
+                    drawSymbol(g2, thin, scale, offset[0], offset[1], null, null);
                 }
                 g2.dispose();
             }
             return image;
+        }
+
+        private static BasicStroke thinner(BasicStroke s, float factor) {
+            return new BasicStroke(s.getLineWidth() * factor, s.getEndCap(), s.getLineJoin(), s.getMiterLimit());
         }
     }
 

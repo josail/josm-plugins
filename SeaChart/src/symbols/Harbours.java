@@ -235,7 +235,7 @@ public final class Harbours {
     public static final Symbol Pilot = new Symbol();
     static {
         Pilot.add(new Instr(Form.STRK, new BasicStroke(4, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER)));
-        Pilot.add(new Instr(Form.FILL, new Color(0xd400d4)));
+        Pilot.add(new Instr(Form.FILL, Symbols.Msymb));
         Path2D.Double p = new Path2D.Double(); p.moveTo(-15, 0); p.lineTo(0, -56); p.lineTo(15, 0); p.lineTo(0, 56); p.closePath();
         Pilot.add(new Instr(Form.PGON, p));
         Pilot.add(new Instr(Form.ELPS, new Ellipse2D.Double(-58, -58, 116, 116)));
