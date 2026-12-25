@@ -12,6 +12,8 @@ import java.util.ConcurrentModificationException;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import render.ChartContext.RuleSet;
 import render.Renderer.LabelStyle;
@@ -450,13 +452,13 @@ public class Rules {
 	// Categories that keep the magenta boundary even when combined with a protected category
 	static final EnumSet<CatREA> unprotectedCategories = EnumSet.of(CatREA.REA_SFTY, CatREA.REA_DEGR, CatREA.REA_MILY,
 			CatREA.REA_HIST, CatREA.REA_NASF, CatREA.REA_MINE, CatREA.REA_SWIM, CatREA.REA_WAIT, CatREA.REA_RSCH,
-			CatREA.REA_DREG, CatREA.REA_NWAK, CatREA.REA_SWNG, CatREA.REA_WSKI);
+			CatREA.REA_DREG, CatREA.REA_NWAK, CatREA.REA_SWNG, CatREA.REA_WSKI, CatREA.REA_MSPD);
 
 	// Categories without a text label (they have a symbol or none in the MapCSS)
 	static final ArrayList<String> unlabelledCategories = new ArrayList<>(Arrays.asList("", "bird_sanctuary",
 			"duck_sanctuary", "game_reserve", "seal_sanctuary", "seahorse_sanctuary", "seagrass_sanctuary", "kelp_sanctuary",
 			"coral_sanctuary", "fish_sanctuary", "sea_turtle_sanctuary", "penguin_sanctuary", "dolphin_sanctuary",
-			"whale_sanctuary", "marine_reserve", "ecological_reserve", "nature_reserve", "essa", "pssa", "no_wake",
+			"whale_sanctuary", "marine_reserve", "ecological_reserve", "nature_reserve", "essa", "pssa", "no_wake", "maximum_speed",
 			"navigational_aid_safety", "safety", "military"));
 
 	// Translucent bands inside the boundary as in MapCSS v016 (30 %, #008e00 / #8e008e, widths 16 px and 5 px):
@@ -539,6 +541,18 @@ public class Rules {
 	// seamark:name of restricted, military and dumping areas, shown in the centre from z15 on; otherwise null
 	static String areaName() {
 		return ((Renderer.zoom >= 15) && (feature.geom.prim == Pflag.AREA)) ? getName() : null;
+	}
+
+	static final Pattern knotsPattern = Pattern.compile("^(.*?\\d)\\s*kn", Pattern.CASE_INSENSITIVE);
+
+	// N27: speed limit from seamark:restricted_area:information as in the MapCSS: "5kn", "5 Knots" or "5 KNO max" give
+	// "5 kn", texts without "kn" (e.g. "5 km/h") are shown unchanged; null without a value
+	static String speedLimit() {
+		String info = getAttStr(Obj.RESARE, Att.INFORM).trim();
+		Matcher knots = knotsPattern.matcher(info);
+		if (knots.find())
+			info = knots.group(1) + " kn";
+		return info.isEmpty() ? null : info;
 	}
 
 	static void areaLabel(String text, double y) {
@@ -701,6 +715,13 @@ public class Rules {
 			if (minefield && !cats.contains(CatREA.REA_MINE)) { // from seamark:military_area:category
 				labels.add("Minefield");
 				colours.add(RestrictedAreas.Violet);
+			}
+			if (cats.contains(CatREA.REA_MSPD) || rsts.contains(RstRST.RST_RSPD)) { // N27
+				String speed = speedLimit();
+				if (speed != null) {
+					labels.add(speed);
+					colours.add(RestrictedAreas.Violet);
+				}
 			}
 			String areaName = areaName();
 			if ((areaName != null) && !labels.contains(areaName)) {

@@ -518,7 +518,7 @@ public final class S57val { // S57 Attribute values lookup tables & methods
     public enum CatREA { REA_UNKN, REA_SFTY, REA_NANC, REA_NFSH, REA_NATR, REA_BRDS, REA_GRSV, REA_SEAL, REA_DEGR, REA_MILY, REA_HIST, REA_INST,
         REA_NASF, REA_STRD, REA_MINE, REA_NDIV, REA_TBAV, REA_PROH, REA_SWIM, REA_WAIT, REA_RSCH, REA_DREG, REA_FSNC, REA_ERES, REA_NWAK, REA_SWNG,
         REA_WSKI, REA_ESSA, REA_PSSA, REA_DISA, REA_PSAR, REA_CRLS, REA_RECR,
-        REA_DUCK, REA_SHRS, REA_SGRS, REA_KELP, REA_TRTL, REA_PNGN, REA_DLPH, REA_WHAL, REA_MRES, REA_FIRG, REA_MINL }
+        REA_DUCK, REA_SHRS, REA_SGRS, REA_KELP, REA_TRTL, REA_PNGN, REA_DLPH, REA_WHAL, REA_MRES, REA_FIRG, REA_MINL, REA_MSPD }
 
     private static final EnumMap<CatREA, S57enum> Catrea = new EnumMap<>(CatREA.class); static {
         Catrea.put(CatREA.REA_UNKN, new S57enum(0, ""));
@@ -540,6 +540,7 @@ public final class S57val { // S57 Attribute values lookup tables & methods
         Catrea.put(CatREA.REA_DLPH, new S57enum(39, "dolphin_sanctuary")); Catrea.put(CatREA.REA_WHAL, new S57enum(40, "whale_sanctuary"));
         Catrea.put(CatREA.REA_MRES, new S57enum(41, "marine_reserve"));
         Catrea.put(CatREA.REA_FIRG, new S57enum(42, "firing")); Catrea.put(CatREA.REA_MINL, new S57enum(43, "mine_laying"));
+        Catrea.put(CatREA.REA_MSPD, new S57enum(44, "maximum_speed"));
     }
 
     public enum CatROD { ROD_UNKN, ROD_MWAY, ROD_MAJR, ROD_MINR, ROD_TRAK, ROD_MAJS, ROD_MINS, ROD_CRSG, ROD_PATH }
@@ -1667,6 +1668,8 @@ public final class S57val { // S57 Attribute values lookup tables & methods
             val = CatreaAlias.get(val);
         if ((att == Att.CATMPA) && val.equals("mine-laying")) // former spelling
             val = "mine_laying";
+        if ((att == Att.RESTRN) && val.equals("maximum_speed")) // OSM spelling of RESTRN 27
+            val = "restricted_speed";
         EnumMap<?, ?> map = keys.get(att).map;
         Enum<?> unkn = null;
         if (map != null) {
