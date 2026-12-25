@@ -330,7 +330,7 @@ public final class Areas {
     }
 
     /** Area fill of J13.4: two staggered copies of the point symbol, as in J13.4gn.seagrass.MapCSS.shader.svg */
-    public static final FillPattern Seagrass = new FillPattern(SeagrassP, 0.15, 32, new double[][] {{8.9, 8.3}, {23, 23.5}});
+    public static final FillPattern Seagrass = new FillPattern(SeagrassP, 0.15, 1, new double[][] {{8.9, 8.3}, {23, 23.5}});
 
     public static final Symbol Rocks = new Symbol();
     static {
@@ -369,6 +369,6 @@ public final class Areas {
         KelpP.add(new Instr(Form.PLIN, p));
     }
 
-    /** Area fill of J13.2: two copies of the point symbol, staggered by half a cell in both directions */
-    public static final FillPattern Kelp = new FillPattern(KelpP, 0.15, 24, new double[][] {{6, 6}, {18, 18}});
+    /** Area fill of J13.2: two copies of the point symbol, staggered by half a cell; spacing and line width as for J13.4 */
+    public static final FillPattern Kelp = new FillPattern(KelpP, 0.15, 1.2, new double[][] {{8, 8}, {24, 24}});
 }

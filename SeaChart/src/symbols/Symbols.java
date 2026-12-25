@@ -181,42 +181,44 @@ public final class Symbols {
 
     /** Seamless area fill made of copies of one symbol. The image is drawn once per size and then reused. */
     public static class FillPattern {
-        /** Cell size of 32 is drawn with the nominal size in pixels, other cells in proportion */
-        private static final double NOMINAL = 32;
+        /** Edge length of the cell to which scale and offsets refer */
+        private static final double CELL = 32;
         private final Symbol symbol;
         private final double scale;
-        private final double cell;
+        private final double weight;
         private final double[][] offsets;
         private BufferedImage image;
         private float stroke;
 
-        public FillPattern(Symbol isymbol, double iscale, double icell, double[][] ioffsets) {
+        /** The line width of the symbol is multiplied by iweight. */
+        public FillPattern(Symbol isymbol, double iscale, double iweight, double[][] ioffsets) {
             symbol = isymbol;
             scale = iscale;
-            cell = icell;
+            weight = iweight;
             offsets = ioffsets;
         }
 
         /**
-         * Returns the square cell.
-         * @param nominal edge length in pixels of a cell of 32 units
+         * Returns the square cell. Symbols that reach over its edge continue at the opposite edge.
+         * @param size edge length in pixels
          * @param istroke factor for the line width of the symbol
          */
-        public synchronized BufferedImage image(int nominal, float istroke) {
-            int size = (int) Math.round(nominal * cell / NOMINAL);
+        public synchronized BufferedImage image(int size, float istroke) {
             if ((image == null) || (image.getWidth() != size) || (stroke != istroke)) {
                 stroke = istroke;
                 Symbol thin = new Symbol();
                 for (Instr instr : symbol) {
-                    thin.add((instr.type == Form.STRK) ? new Instr(Form.STRK, thinner((BasicStroke) instr.params, istroke)) : instr);
+                    thin.add((instr.type == Form.STRK) ? new Instr(Form.STRK, thinner((BasicStroke) instr.params, (float) (istroke * weight))) : instr);
                 }
                 image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
                 Graphics2D g2 = image.createGraphics();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-                g2.scale(size / cell, size / cell);
+                g2.scale(size / CELL, size / CELL);
                 for (double[] offset : offsets) {
-                    drawSymbol(g2, thin, scale, offset[0], offset[1], null, null);
+                    for (int i = 0; i < 9; i++) {
+                        drawSymbol(g2, thin, scale, offset[0] + (i % 3 - 1) * CELL, offset[1] + (i / 3 - 1) * CELL, null, null);
+                    }
                 }
                 g2.dispose();
             }

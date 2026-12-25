@@ -609,17 +609,17 @@ public final class Renderer {
     }
 
     /**
-     * Fills the area with a seamless pattern, drawn at its final size, so it stays sharp. A cell of 32 units has 32 pixels
+     * Fills the area with a seamless pattern, drawn at its final size, so it stays sharp. The cell has 32 pixels
      * up to z15, 64 at z16 and z17 and 96 at z18; from z16 on the lines are thinner. The pattern is anchored to the world
      * (patternOrigin), so it fits at tile edges with any cell size.
      */
     public static void fillPattern(FillPattern pattern) {
         if (Rules.feature.geom.prim != Pflag.AREA) return; // open ways have no area to fill
         double pixels = g2.getTransform().getScaleX();
-        int nominal = 1 << Math.max(3, (int) Math.round(Math.log(150 * sScale * pixels) / Math.log(2)));
-        if (zoom >= 18) nominal = nominal * 3 / 2;
-        BufferedImage image = pattern.image(nominal, (zoom >= 16) ? 0.75f : 1);
-        double cell = image.getWidth() / pixels;
+        int size = 1 << Math.max(3, (int) Math.round(Math.log(150 * sScale * pixels) / Math.log(2)));
+        if (zoom >= 18) size = size * 3 / 2;
+        BufferedImage image = pattern.image(size, (zoom >= 16) ? 0.75f : 1);
+        double cell = size / pixels;
         g2.setPaint(new TexturePaint(image, new Rectangle2D.Double(-(patternOrigin.getX() % cell), -(patternOrigin.getY() % cell), cell, cell)));
         g2.fill(outline());
     }
