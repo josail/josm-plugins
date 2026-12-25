@@ -1960,6 +1960,7 @@ public class Rules {
 	}
 
 	private static void separation() {
+		// limits in full magenta, only areas and lane arrows translucent (Mtss)
 		switch (feature.type) {
 		case TSEZNE:
 		case TSSCRS:
@@ -1967,20 +1968,20 @@ public class Rules {
 			if (Renderer.zoom <= 15)
 				Renderer.lineVector(new LineStyle(Symbols.Mtss));
 			else
-				Renderer.lineVector(new LineStyle(Symbols.Mtss, 20, null, null));
+				Renderer.lineVector(new LineStyle(Symbols.Mline, 20, null, null));
 			addName(10, new Font("Arial", Font.BOLD, 150), Symbols.Mline);
 			break;
 		case TSELNE:
-			Renderer.lineVector(new LineStyle(Symbols.Mtss, 20, null, null));
+			Renderer.lineVector(new LineStyle(Symbols.Mline, 20, null, null));
 			break;
 		case TSSLPT:
 			Renderer.lineSymbols(Areas.LaneArrow, 0.5, null, null, 0, Symbols.Mtss);
 			break;
 		case TSSBND:
-			Renderer.lineVector(new LineStyle(Symbols.Mtss, 20, new float[] { 40, 40 }, null));
+			Renderer.lineVector(new LineStyle(Symbols.Mline, 20, new float[] { 40, 40 }, null));
 			break;
 		case ISTZNE:
-			Renderer.lineSymbols(Areas.Restricted, 1.0, null, null, 0, Symbols.Mtss);
+			Renderer.lineSymbols(Areas.Restricted, 1.0, null, null, 0, Symbols.Mline);
 			break;
 		default:
 			break;
