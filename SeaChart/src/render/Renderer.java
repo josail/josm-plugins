@@ -33,6 +33,7 @@ import symbols.Areas;
 import symbols.Symbols;
 import symbols.Symbols.Caption;
 import symbols.Symbols.Delta;
+import symbols.Symbols.FillPattern;
 import symbols.Symbols.Form;
 import symbols.Symbols.Handle;
 import symbols.Symbols.Instr;
@@ -587,8 +588,7 @@ public final class Renderer {
     }
 
     public static void fillPattern(BufferedImage image) {
-        Path2D.Double p = new Path2D.Double();
-        p.setWindingRule(GeneralPath.WIND_EVEN_ODD);
+        Path2D.Double p;
         Point2D point;
         switch (Rules.feature.geom.prim) {
         case POINT:
@@ -597,33 +597,53 @@ public final class Renderer {
                     (int) (point.getX() - (sScale * image.getWidth() / 2)), (int) (point.getY() - (sScale * image.getHeight() / 2)));
             break;
         case AREA:
-            GeomIterator git = map.new GeomIterator(Rules.feature.geom);
-            while (git.hasComp()) {
-                git.nextComp();
-                boolean newComp = true;
-                while (git.hasEdge()) {
-                    git.nextEdge();
-                    point = context.getPoint(git.next());
-                    if (newComp) {
-                        p.moveTo(point.getX(), point.getY());
-                        newComp = false;
-                    } else {
-                        p.lineTo(point.getX(), point.getY());
-                    }
-                    while (git.hasNode()) {
-                        Snode node = git.next();
-                        if (node == null) continue;
-                        point = context.getPoint(node);
-                        p.lineTo(point.getX(), point.getY());
-                    }
-                }
-            }
+            p = outline();
             g2.setPaint(new TexturePaint(image, new Rectangle(0, 0, (1 + (int) (150 * sScale)), (1 + (int) (150 * sScale)))));
             g2.fill(p);
             break;
         default:
             break;
         }
+    }
+
+    /**
+     * Fills the area with a seamless pattern. The cell has a power of two in pixels, so it divides the 256 pixel tiles
+     * without a seam, and is drawn at its final size, so it stays sharp.
+     */
+    public static void fillPattern(FillPattern pattern) {
+        if (Rules.feature.geom.prim != Pflag.AREA) return; // open ways have no area to fill
+        double pixels = g2.getTransform().getScaleX();
+        int size = 1 << Math.max(3, (int) Math.round(Math.log(150 * sScale * pixels) / Math.log(2)));
+        g2.setPaint(new TexturePaint(pattern.image(size), new Rectangle2D.Double(0, 0, size / pixels, size / pixels)));
+        g2.fill(outline());
+    }
+
+    private static Path2D.Double outline() {
+        Path2D.Double p = new Path2D.Double();
+        p.setWindingRule(GeneralPath.WIND_EVEN_ODD);
+        Point2D point;
+        GeomIterator git = map.new GeomIterator(Rules.feature.geom);
+        while (git.hasComp()) {
+            git.nextComp();
+            boolean newComp = true;
+            while (git.hasEdge()) {
+                git.nextEdge();
+                point = context.getPoint(git.next());
+                if (newComp) {
+                    p.moveTo(point.getX(), point.getY());
+                    newComp = false;
+                } else {
+                    p.lineTo(point.getX(), point.getY());
+                }
+                while (git.hasNode()) {
+                    Snode node = git.next();
+                    if (node == null) continue;
+                    point = context.getPoint(node);
+                    p.lineTo(point.getX(), point.getY());
+                }
+            }
+        }
+        return p;
     }
 
     public static void labelText(String str, Font font, Color tc) {

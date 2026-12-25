@@ -736,12 +736,19 @@ public final class S57val { // S57 Attribute values lookup tables & methods
         Catwat.put(CatWAT.WAT_TDRP, new S57enum(4, "tide_rips")); Catwat.put(CatWAT.WAT_BMBR, new S57enum(5, "bombora"));
     }
 
-    public enum CatWED { WED_UNKN, WED_KELP, WED_SWED, WED_SGRS, WED_SGSO }
+    public enum CatWED { WED_UNKN, WED_KELP, WED_SWED, WED_SGRS, WED_SGSO, WED_UNSP, WED_OTHR }
 
     private static final EnumMap<CatWED, S57enum> Catwed = new EnumMap<>(CatWED.class); static {
         Catwed.put(CatWED.WED_UNKN, new S57enum(0, ""));
         Catwed.put(CatWED.WED_KELP, new S57enum(1, "kelp")); Catwed.put(CatWED.WED_SWED, new S57enum(2, "sea_weed")); Catwed.put(CatWED.WED_SGRS, new S57enum(3, "sea_grass"));
-        Catwed.put(CatWED.WED_SGSO, new S57enum(4, "sargasso"));
+        Catwed.put(CatWED.WED_SGSO, new S57enum(4, "sargasso")); Catwed.put(CatWED.WED_UNSP, new S57enum(901, "unspecified")); Catwed.put(CatWED.WED_OTHR, new S57enum(902, "other"));
+    }
+
+    public enum CatSEG { SEG_UNKN, SEG_UNSP, SEG_SGRS } // Seagrass: only values without a specific kind
+
+    private static final EnumMap<CatSEG, S57enum> Catseg = new EnumMap<>(CatSEG.class); static {
+        Catseg.put(CatSEG.SEG_UNKN, new S57enum(0, ""));
+        Catseg.put(CatSEG.SEG_UNSP, new S57enum(1, "unspecific")); Catseg.put(CatSEG.SEG_SGRS, new S57enum(2, "seagrass"));
     }
 
     public enum CatWRK { WRK_UNKN, WRK_NDGR, WRK_DNGR, WRK_DREM, WRK_MSTS, WRK_HULS }
@@ -1491,6 +1498,7 @@ public final class S57val { // S57 Attribute values lookup tables & methods
         keys.put(Att.CATSIT, new S57key(Conv.L, Catsit)); keys.put(Att.CATSIW, new S57key(Conv.L, Catsiw)); keys.put(Att.CATSPM, new S57key(Conv.L, Catspm));
         keys.put(Att.CATTSS, new S57key(Conv.E, Cattss)); keys.put(Att.CATVEG, new S57key(Conv.L, Catveg)); keys.put(Att.CATWAT, new S57key(Conv.E, Catwat));
         keys.put(Att.CATWED, new S57key(Conv.E, Catwed)); keys.put(Att.CATWRK, new S57key(Conv.E, Catwrk)); keys.put(Att.CATVAN, new S57key(Conv.E, Catvan));
+        keys.put(Att.CATSEG, new S57key(Conv.E, Catseg));
         keys.put(Att.COLOUR, new S57key(Conv.L, Colour)); keys.put(Att.COLPAT, new S57key(Conv.L, Colpat)); keys.put(Att.COMCHA, new S57key(Conv.A, null));
         keys.put(Att.CPDATE, new S57key(Conv.A, null));   keys.put(Att.CSCALE, new S57key(Conv.I, null)); keys.put(Att.CONDTN, new S57key(Conv.E, Condtn));
         keys.put(Att.CONRAD, new S57key(Conv.E, Conrad)); keys.put(Att.CONVIS, new S57key(Conv.E, Convis)); keys.put(Att.CURVEL, new S57key(Conv.F, null));
@@ -1670,6 +1678,8 @@ public final class S57val { // S57 Attribute values lookup tables & methods
             val = "mine_laying";
         if ((att == Att.RESTRN) && val.equals("maximum_speed")) // OSM spelling of RESTRN 27
             val = "restricted_speed";
+        if ((att == Att.CATWED) && val.equals("unspecific")) // variant spelling
+            val = "unspecified";
         EnumMap<?, ?> map = keys.get(att).map;
         Enum<?> unkn = null;
         if (map != null) {
@@ -1680,6 +1690,8 @@ public final class S57val { // S57 Attribute values lookup tables & methods
                     return (Enum<?>) item;
             }
         }
+        if ((att == Att.CATWED) && !val.isEmpty()) // any other kind of weed
+            return CatWED.WED_OTHR;
         return unkn;
     }
 

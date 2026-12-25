@@ -45,9 +45,22 @@ public final class Harbours {
         Yacht.add(new Instr(Form.PGON, p));
     }
 
+    /** Slender anchor of INT-1 N10 to N14, after N12.svg */
+    public static final Symbol AnchorSlim = new Symbol();
+    static {
+        AnchorSlim.add(new Instr(Form.BBOX, new Rectangle2D.Double(-60, -60, 120, 120)));
+        AnchorSlim.add(new Instr(Form.STRK, new BasicStroke(5.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER)));
+        AnchorSlim.add(new Instr(Form.ELPS, new Ellipse2D.Double(-8, -56, 16, 16)));
+        Path2D.Double p = new Path2D.Double(); p.moveTo(3, -39); p.lineTo(3, -34); p.lineTo(18, -34); p.lineTo(18, -29); p.lineTo(3, -29); p.lineTo(4.3, 37);
+        p.curveTo(15, 36, 24, 31, 31, 25); p.lineTo(27, 21); p.lineTo(43, 8.5); p.lineTo(39.5, 33); p.lineTo(34, 27.5); p.curveTo(26, 37, 15, 42.5, 4.3, 44); p.lineTo(3.6, 51);
+        p.lineTo(-3.6, 51); p.lineTo(-4.3, 44); p.curveTo(-15, 42.5, -26, 37, -34, 27.5); p.lineTo(-39.5, 33); p.lineTo(-43, 8.5); p.lineTo(-27, 21); p.lineTo(-31, 25);
+        p.curveTo(-24, 31, -15, 36, -4.3, 37); p.lineTo(-3, -29); p.lineTo(-18, -29); p.lineTo(-18, -34); p.lineTo(-3, -34); p.lineTo(-3, -39); p.closePath();
+        AnchorSlim.add(new Instr(Form.PGON, p));
+    }
+
     public static final Symbol Anchorage = new Symbol();
     static {
-        Anchorage.add(new Instr(Form.SYMB, new Symbols.SubSymbol(Harbours.Anchor, 0.67, 0, 0, new Scheme(Symbols.Msymb), null)));
+        Anchorage.add(new Instr(Form.SYMB, new Symbols.SubSymbol(Harbours.AnchorSlim, 0.95, 0, 4, null, null)));
     }
 
     public static final Symbol Bollard = new Symbol();
@@ -135,6 +148,28 @@ public final class Harbours {
         p.moveTo(0, 10); p.lineTo(0, 0); p.lineTo(-8, -10);
         p.moveTo(10, 17); p.lineTo(18, -10); p.lineTo(10, -20);
         Explosives.add(new Instr(Form.PLIN, p));
+    }
+
+    /** Flame of the dangerous cargo anchorage (INT-1 N12.7), after N12.7.svg */
+    public static final Symbol Flame = new Symbol();
+    static {
+        Flame.add(new Instr(Form.BBOX, new Rectangle2D.Double(-18, -39, 36, 78)));
+        Path2D.Double p = new Path2D.Double(); p.moveTo(4.9, -38.7); p.curveTo(-7.6, -28, -12.1, -18.7, -10, -10.1); p.curveTo(-7, -2.5, 3.3, 6, 3.3, 6); p.curveTo(3.3, 6, 18.5, 25.7, 8.6, 36.1);
+        p.curveTo(19.7, 27.1, 18.2, 11.4, 16.3, 0.7); p.curveTo(11.9, -9.5, 10.2, -10.6, 3.8, -18); p.curveTo(3.8, -18, -1.1, -23.4, 4.9, -38.7); p.closePath();
+        p.moveTo(7.6, 37.8); p.curveTo(5.1, 32.8, 1.1, 26.7, -0.5, 23.3); p.curveTo(-3.7, 19.2, -3.6, 18.6, -9.5, 16.6); p.curveTo(-13.8, 16.6, -17.7, 7.9, -17.7, 7.9);
+        p.curveTo(-17.7, 7.9, -17, 19.8, -14.7, 24.5); p.curveTo(-11.8, 28.9, -9.3, 30.4, -5.1, 31.4); p.curveTo(-2.1, 31.4, 3.3, 34.6, 7.6, 37.8); p.closePath();
+        Flame.add(new Instr(Form.PGON, p));
+    }
+
+    /** Quarantine anchorage (INT-1 N12.8), after N12.8.svg */
+    public static final Symbol Quarantine = new Symbol();
+    static {
+        Quarantine.add(new Instr(Form.BBOX, new Rectangle2D.Double(-38, -38, 76, 76)));
+        Quarantine.add(new Instr(Form.STRK, new BasicStroke(4.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER)));
+        Quarantine.add(new Instr(Form.ELPS, new Ellipse2D.Double(-35.7, -35.7, 71.4, 71.4)));
+        Path2D.Double p = new Path2D.Double(); p.moveTo(-35, -8); p.lineTo(-8, -8); p.lineTo(-8, -35); p.moveTo(8, -35); p.lineTo(8, -8); p.lineTo(35, -8);
+        p.moveTo(35, 8); p.lineTo(8, 8); p.lineTo(8, 35); p.moveTo(-8, 35); p.lineTo(-8, 8); p.lineTo(-35, 8);
+        Quarantine.add(new Instr(Form.PLIN, p));
     }
 
     public static final Symbol Fishing = new Symbol();

@@ -5,6 +5,7 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.font.TextLayout;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Arc2D;
@@ -14,6 +15,7 @@ import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RectangularShape;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 
 /**
@@ -174,6 +176,38 @@ public final class Symbols {
             y = iy;
             delta = idelta;
             scheme = ischeme;
+        }
+    }
+
+    /** Seamless area fill made of copies of one symbol. The image is drawn once per size and then reused. */
+    public static class FillPattern {
+        /** Edge length of the cell to which scale and offsets refer */
+        private static final double CELL = 32;
+        private final Symbol symbol;
+        private final double scale;
+        private final double[][] offsets;
+        private BufferedImage image;
+
+        public FillPattern(Symbol isymbol, double iscale, double[][] ioffsets) {
+            symbol = isymbol;
+            scale = iscale;
+            offsets = ioffsets;
+        }
+
+        /** Returns the square cell with an edge length of size pixels. */
+        public synchronized BufferedImage image(int size) {
+            if ((image == null) || (image.getWidth() != size)) {
+                image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+                Graphics2D g2 = image.createGraphics();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+                g2.scale(size / CELL, size / CELL);
+                for (double[] offset : offsets) {
+                    drawSymbol(g2, symbol, scale, offset[0], offset[1], null, null);
+                }
+                g2.dispose();
+            }
+            return image;
         }
     }
 

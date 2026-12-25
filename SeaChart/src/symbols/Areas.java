@@ -15,6 +15,7 @@ import symbols.Symbols.Delta;
 import symbols.Symbols.Form;
 import symbols.Symbols.Handle;
 import symbols.Symbols.Instr;
+import symbols.Symbols.FillPattern;
 import symbols.Symbols.Symbol;
 
 /**
@@ -306,54 +307,30 @@ public final class Areas {
         Spring.add(new Instr(Form.RSHP, new Ellipse2D.Double(50, -70, 10, 10)));
     }
 
-    public static final BufferedImage Seagrass = new BufferedImage(240, 240, BufferedImage.TYPE_INT_ARGB);
-    static {
-        Graphics2D g2 = Seagrass.createGraphics();
-        g2.setStroke(new BasicStroke(4, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g2.setBackground(new Color(0, true));
-        g2.clearRect(0, 0, 240, 240);
-        g2.setPaint(new Color(0x2E8E20));
-        Path2D.Double p = new Path2D.Double();
-        p.moveTo(90, 100); p.quadTo(50, 93, 29, 110);
-        p.moveTo(78, 98); p.quadTo(120, 75, 115, 50);
-        p.moveTo(45, 100); p.quadTo(65, 80, 55, 60); p.quadTo(50, 35, 60, 10);
-        p.moveTo(32, 108); p.quadTo(50, 90, 43, 70); p.quadTo(35, 40, 41, 18);
-        p.moveTo(32, 108); p.quadTo(0, 70, 16, 46);
-        p.moveTo(42, 103); p.quadTo(13, 75, 32, 31);
-        p.moveTo(23, 95); p.quadTo(35, 90, 34, 63);
-        p.moveTo(59, 99); p.quadTo(75, 75, 71, 22);
-        p.moveTo(66, 98); p.quadTo(85, 75, 82, 27);
-        p.moveTo(55, 97); p.quadTo(110, 50, 106, 30);
-        p.moveTo(90+120, 100+120); p.quadTo(50+120, 93+120, 29+120, 110+120);
-        p.moveTo(78+120, 98+120); p.quadTo(120+120, 75+120, 115+120, 50+120);
-        p.moveTo(45+120, 100+120); p.quadTo(65+120, 80+120, 55+120, 60+120); p.quadTo(50+120, 35+120, 60+120, 10+120);
-        p.moveTo(32+120, 108+120); p.quadTo(50+120, 90+120, 43+120, 70+120); p.quadTo(35+120, 40+120, 41+120, 18+120);
-        p.moveTo(32+120, 108+120); p.quadTo(0+120, 70+120, 16+120, 46+120);
-        p.moveTo(42+120, 103+120); p.quadTo(13+120, 75+120, 32+120, 31+120);
-        p.moveTo(23+120, 95+120); p.quadTo(35+120, 90+120, 34+120, 63+120);
-        p.moveTo(59+120, 99+120); p.quadTo(75+120, 75+120, 71+120, 22+120);
-        p.moveTo(66+120, 98+120); p.quadTo(85+120, 75+120, 82+120, 27+120);
-        p.moveTo(55+120, 97+120); p.quadTo(110+120, 50+120, 106+120, 30+120);
-        g2.draw(p);
-    }
-
+    /** Seagrass (INT-1 J13.4), all twelve strokes of J13.4gn.svg with one common line width */
     public static final Symbol SeagrassP = new Symbol();
     static {
-    	SeagrassP.add(new Instr(Form.BBOX, new Rectangle2D.Double(-60, -60, 120, 120)));
-    	SeagrassP.add(new Instr(Form.STRK, new BasicStroke(4, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)));
+        SeagrassP.add(new Instr(Form.BBOX, new Rectangle2D.Double(-60, -60, 120, 120)));
+        SeagrassP.add(new Instr(Form.STRK, new BasicStroke(6, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND)));
         SeagrassP.add(new Instr(Form.FILL, new Color(0x2E8E20)));
         Path2D.Double p = new Path2D.Double();
-        p.moveTo(30, 40); p.quadTo(-10, 33, -31, 50);
-        p.moveTo(18, 38); p.quadTo(60, 15, 55, -10);
-        p.moveTo(-15, 40); p.quadTo(5, 20, -5, 0); p.quadTo(-10, -25, 0, -50);
-        p.moveTo(-28, 48); p.quadTo(-10, 30, -17, 10); p.quadTo(-25, -20, -19, -42);
-        p.moveTo(-28, 48); p.quadTo(-60, 10, -44, -14);
-        p.moveTo(-18, 43); p.quadTo(-47, 15, -28, -29);
-        p.moveTo(-37, 35); p.quadTo(-25, 30, -26, 3);
-        p.moveTo(-1, 39); p.quadTo(15, 15, 11, -38);
-        p.moveTo(6, 38); p.quadTo(25, 15, 22, -33);
+        p.moveTo(-30, 48); p.curveTo(-23, 45, -16, 42, -9, 41); p.curveTo(-2, 39, 4, 38, 11, 38); p.curveTo(18, 38, 26, 40, 33, 41);
+        p.moveTo(30, 40); p.curveTo(29, 39, 28, 37, 26, 37); p.curveTo(24, 37, 21, 41, 18, 41); p.curveTo(15, 41, 12, 38, 9, 38); p.curveTo(7, 38, 6, 41, 3, 41); p.curveTo(0, 42, -6, 40, -10, 41); p.curveTo(-14, 41, -15, 44, -19, 45); p.curveTo(-23, 47, -27, 48, -32, 49);
+        p.moveTo(12, 38); p.curveTo(14, 35, 16, 32, 21, 28); p.curveTo(26, 24, 35, 20, 40, 13); p.curveTo(45, 6, 48, -4, 52, -15);
+        p.moveTo(12, 38); p.curveTo(14, 36, 16, 32, 19, 26); p.curveTo(22, 20, 27, 8, 29, 0); p.curveTo(31, -8, 31, -16, 31, -24);
+        p.moveTo(-4, 36); p.curveTo(-7, 35, -9, 34, -9, 28); p.curveTo(-9, 22, -3, 9, -2, 0); p.curveTo(-2, -9, -6, -17, -6, -26); p.curveTo(-6, -34, -4, -42, -1, -50);
+        p.moveTo(-13, 41); p.curveTo(-15, 40, -16, 39, -16, 36); p.curveTo(-16, 32, -12, 29, -14, 22); p.curveTo(-14, 15, -21, 3, -22, -7); p.curveTo(-23, -18, -22, -30, -20, -43);
+        p.moveTo(-29, 48); p.curveTo(-32, 44, -34, 40, -38, 35); p.curveTo(-42, 30, -49, 23, -51, 16); p.curveTo(-53, 9, -52, 0, -51, -6); p.curveTo(-50, -11, -47, -12, -45, -14);
+        p.moveTo(-19, 43); p.curveTo(-23, 36, -27, 29, -31, 22); p.curveTo(-34, 15, -38, 10, -38, 1); p.curveTo(-38, -8, -33, -18, -29, -29);
+        p.moveTo(-38, 34); p.curveTo(-35, 31, -31, 28, -29, 23); p.curveTo(-27, 18, -27, 10, -27, 3);
+        p.moveTo(-2, 39); p.curveTo(2, 34, 6, 30, 8, 23); p.curveTo(10, 17, 10, 10, 10, 1); p.curveTo(10, -7, 9, -21, 9, -28); p.curveTo(9, -34, 9, -36, 10, -38);
+        p.moveTo(5, 38); p.curveTo(8, 34, 11, 29, 13, 22); p.curveTo(15, 16, 15, 8, 16, -2); p.curveTo(17, -11, 19, -22, 21, -34);
+        p.moveTo(-6, 37); p.curveTo(3, 29, 12, 22, 18, 15); p.curveTo(25, 8, 28, 2, 32, -4); p.curveTo(36, -9, 39, -13, 41, -17); p.curveTo(43, -21, 44, -26, 45, -30);
         SeagrassP.add(new Instr(Form.PLIN, p));
     }
+
+    /** Area fill of J13.4: two staggered copies of the point symbol, as in J13.4gn.seagrass.MapCSS.shader.svg */
+    public static final FillPattern Seagrass = new FillPattern(SeagrassP, 0.15, new double[][] {{8.9, 8.3}, {23, 23.5}});
 
     public static final Symbol Rocks = new Symbol();
     static {
@@ -376,28 +353,22 @@ public final class Areas {
         Coral.add(new Instr(Form.PLIN, p));
     }
 
-    public static final BufferedImage Kelp = new BufferedImage(240, 240, BufferedImage.TYPE_INT_ARGB);
-    static {
-        Graphics2D g2 = Kelp.createGraphics();
-        g2.setStroke(new BasicStroke(6, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g2.setBackground(new Color(0, true));
-        g2.clearRect(0, 0, 240, 240);
-        g2.setPaint(Color.black);
-        Path2D.Double p = new Path2D.Double();
-        p.moveTo(0, 60); p.curveTo(40, 40, 44, 100, 84, 80); p.moveTo(0, 60); p.quadTo(12, 80, 28, 72); p.moveTo(24, 56); p.quadTo(36, 36, 56, 44); p.quadTo(68, 28, 80, 36);
-        p.moveTo(56, 44); p.quadTo(68, 60, 80, 52); p.moveTo(52, 76); p.quadTo(72, 60, 96, 68); p.quadTo(108, 84, 120, 76); p.moveTo(96, 68); p.quadTo(108, 52, 120, 60);
-        p.moveTo(120, 180); p.curveTo(160, 160, 164, 220, 204, 200); p.moveTo(120, 180); p.quadTo(132, 200, 148, 192); p.moveTo(144, 176); p.quadTo(156, 156, 176, 164); p.quadTo(188, 148, 200, 156);
-        p.moveTo(176, 164); p.quadTo(188, 180, 200, 172); p.moveTo(172, 196); p.quadTo(192, 180, 216, 188); p.quadTo(228, 204, 240, 196); p.moveTo(216, 188); p.quadTo(228, 172, 240, 180);
-        g2.draw(p);
-    }
-    
+    /** Kelp, weed (INT-1 J13.2), the six strokes of J13.2br.svg */
     public static final Symbol KelpP = new Symbol();
     static {
-    	KelpP.add(new Instr(Form.BBOX, new Rectangle2D.Double(-60, -60, 120, 120)));
-    	KelpP.add(new Instr(Form.STRK, new BasicStroke(4, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)));
+        KelpP.add(new Instr(Form.BBOX, new Rectangle2D.Double(-60, -60, 120, 120)));
+        KelpP.add(new Instr(Form.STRK, new BasicStroke(5, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND)));
+        KelpP.add(new Instr(Form.FILL, new Color(0x800000)));
         Path2D.Double p = new Path2D.Double();
-        p.moveTo(-60, 0); p.curveTo(-20, -20, -16, 40, 24, 20); p.moveTo(-60, 0); p.quadTo(-48, 20, -32, 12); p.moveTo(-36, -4); p.quadTo(-24, -24, -4, -16); p.quadTo(8, -32, 20, -24);
-        p.moveTo(-4, -16); p.quadTo(8, 0, 20, -8); p.moveTo(-8, 16); p.quadTo(12, 0, 36, 8); p.quadTo(48, 24, 60, 16); p.moveTo(36, 8); p.quadTo(48, -8, 60, 0);
+        p.moveTo(-51, 0); p.curveTo(-47, 6, -42, 12, -38, 14); p.curveTo(-34, 17, -30, 17, -26, 18);
+        p.moveTo(22, -1); p.curveTo(28, -6, 33, -12, 39, -13); p.curveTo(45, -14, 51, -11, 58, -8);
+        p.moveTo(-1, 11); p.curveTo(5, 6, 12, 1, 19, 0); p.curveTo(26, -2, 36, 3, 42, 4); p.curveTo(48, 4, 51, 3, 54, 2);
+        p.moveTo(-9, -8); p.curveTo(-4, -12, 0, -16, 4, -17); p.curveTo(9, -18, 13, -16, 18, -14);
+        p.moveTo(-26, 1); p.curveTo(-22, -3, -17, -7, -11, -8); p.curveTo(-6, -9, 2, -5, 6, -5); p.curveTo(10, -5, 13, -5, 15, -6);
+        p.moveTo(-58, 2); p.curveTo(-49, 0, -41, -3, -30, -1); p.curveTo(-18, 2, 1, 14, 12, 16); p.curveTo(23, 19, 31, 17, 38, 15);
         KelpP.add(new Instr(Form.PLIN, p));
     }
+
+    /** Area fill of J13.2: staggered copies of the point symbol, as in J13.2br.weedkelp.MapCSS.shader.svg */
+    public static final FillPattern Kelp = new FillPattern(KelpP, 0.15, new double[][] {{9.6, 3.8}, {22.4, 11.9}, {9.8, 20.1}, {22.2, 28.2}});
 }

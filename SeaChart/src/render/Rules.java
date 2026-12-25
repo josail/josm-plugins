@@ -50,6 +50,7 @@ import s57.S57val.CatPIP;
 import s57.S57val.CatREA;
 import s57.S57val.CatROD;
 import s57.S57val.CatSCF;
+import s57.S57val.CatSEG;
 import s57.S57val.CatSEA;
 import s57.S57val.CatSIL;
 import s57.S57val.CatSIT;
@@ -81,6 +82,7 @@ import symbols.Notices;
 import symbols.RestrictedAreas;
 import symbols.Symbols;
 import symbols.Symbols.Delta;
+import symbols.Symbols.FillPattern;
 import symbols.Symbols.Handle;
 import symbols.Symbols.Form;
 import symbols.Symbols.Instr;
@@ -737,6 +739,14 @@ public class Rules {
 		}
 	}
 
+	private static void symbolOrPattern(Symbol symbol, FillPattern pattern) {
+		if (feature.geom.prim == Pflag.POINT) {
+			Renderer.symbol(symbol);
+		} else {
+			Renderer.fillPattern(pattern);
+		}
+	}
+
 	private static void areas() {
 		String name = getName();
 		switch (feature.type) {
@@ -1025,39 +1035,29 @@ public class Rules {
 				}
 			}
 			break;
-		case WEDKLP:
+		case WEDKLP: // INT-1 J13.1 (text) and J13.2 (symbol), former tagging of seagrass J13.4
 			if (Renderer.zoom >= 14) {
 				switch ((CatWED) getAttEnum(feature.type, Att.CATWED)) {
-				case WED_KELP:
-					if (feature.geom.prim == Pflag.POINT) {
-						Renderer.symbol(Areas.KelpP);
-					} else {
-						Renderer.fillPattern(Areas.Kelp);
-					}
-					break;
+				case WED_UNKN:
 				case WED_SWED:
+				case WED_UNSP:
 					Renderer.labelText("Wd", new Font("Arial", Font.ITALIC, 40), Color.black, new Delta(Handle.CC));
 					break;
 				case WED_SGRS:
-					if (feature.geom.prim == Pflag.POINT) {
-						Renderer.symbol(Areas.SeagrassP);
-					} else {
-						Renderer.fillPattern(Areas.Seagrass);
-					}
-					break;
-				case WED_SGSO:
+					symbolOrPattern(Areas.SeagrassP, Areas.Seagrass);
 					break;
 				default:
+					symbolOrPattern(Areas.KelpP, Areas.Kelp);
 					break;
 				}
 			}
 			break;
-		case SEGRAS:
+		case SEGRAS: // INT-1 J13.3 (text) and J13.4 (symbol)
 			if (Renderer.zoom >= 14) {
-				if (feature.geom.prim == Pflag.POINT) {
-					Renderer.symbol(Areas.SeagrassP);
+				if (getAttEnum(feature.type, Att.CATSEG) == CatSEG.SEG_UNKN) {
+					symbolOrPattern(Areas.SeagrassP, Areas.Seagrass);
 				} else {
-					Renderer.fillPattern(Areas.Seagrass);
+					Renderer.labelText("Sg", new Font("Arial", Font.ITALIC, 40), Color.black, new Delta(Handle.CC));
 				}
 			}
 			break;
@@ -1068,7 +1068,7 @@ public class Rules {
 			break;
 		case SPLARE:
 			if (Renderer.zoom >= 12) {
-				Renderer.symbol(Areas.Plane, new Scheme(Symbols.Msymb));
+				Renderer.symbol(Areas.Seaplane, new Scheme(Symbols.Msymb));
 				Renderer.lineSymbols(Areas.Restricted, 0.5, Areas.LinePlane, null, 10, Symbols.Mline);
 				addName(15, new Font("Arial", Font.BOLD, 80), new Delta(Handle.BC, AffineTransform.getTranslateInstance(0, -90)));
 			}
@@ -1380,7 +1380,7 @@ public class Rules {
 		switch (feature.type) {
 		case ACHBRT:
 			if (Renderer.zoom >= 14) {
-				Renderer.symbol(Harbours.Anchor, new Scheme(Symbols.Msymb));
+				Renderer.symbol(Harbours.AnchorSlim, new Scheme(Symbols.Msymb));
 				if (Renderer.zoom >= 15) {
 					Renderer.labelText(name == null ? "" : name, new Font("Arial", Font.PLAIN, 30), Symbols.Msymb, LabelStyle.RRCT, Symbols.Msymb, Color.white, new Delta(Handle.BC));
 				}
@@ -1400,53 +1400,57 @@ public class Rules {
 			if (Renderer.zoom >= 12) {
 				ArrayList<CatACH> cats = (ArrayList<CatACH>) getAttList(Obj.ACHARE, Att.CATACH);
 				if (feature.geom.prim != Pflag.AREA) {
-					Renderer.symbol(Harbours.Anchorage, new Scheme(Color.black));
+					boolean reported = (feature.geom.prim == Pflag.POINT) && (name == null) && !hasAttribute(Obj.ACHARE, Att.CATACH)
+							&& !hasAttribute(Obj.ACHARE, Att.STATUS);
+					Renderer.symbol(Harbours.Anchorage, new Scheme(reported ? Color.black : Symbols.Msymb)); // INT-1 N10 is black
 				} else {
 					if (cats.contains(CatACH.ACH_SMCM)) {
 						Renderer.symbol(Buoys.Shapes.get(BoySHP.BOY_SPHR), new Scheme(Symbols.Msymb));
 			        	Renderer.symbol(Topmarks.TopMooring, Topmarks.BuoyDeltas.get(BoySHP.BOY_SPHR));
 					} else {
-						Renderer.symbol(Harbours.Anchorage, new Scheme(Symbols.Mline));
+						Renderer.symbol(Harbours.Anchorage, new Scheme(Symbols.Msymb));
 					}
 					Renderer.lineSymbols(Areas.Restricted, 1.0, Areas.LineAnchor, null, 10, Symbols.Mline);
 				}
 				addName(15, new Font("Arial", Font.BOLD, 60), Symbols.Mline, new Delta(Handle.LC, AffineTransform.getTranslateInstance(70, 0)));
 				ArrayList<StsSTS> sts = (ArrayList<StsSTS>) getAttList(Obj.ACHARE, Att.STATUS);
 				if (Renderer.zoom >= 15 && sts.contains(StsSTS.STS_RESV)) {
-					Renderer.labelText("Reserved", new Font("Arial", Font.PLAIN, 50), Symbols.Mline, new Delta(Handle.TC, AffineTransform.getTranslateInstance(0, 60)));
+					Renderer.labelText("Reserved", new Font("Arial", Font.PLAIN, 50), Symbols.Mline, new Delta(Handle.TC, AffineTransform.getTranslateInstance(0, 70)));
 				}
-				int dy = (cats.size() - 1) * -30;
+				boolean tall = cats.contains(CatACH.ACH_EXPL) || cats.contains(CatACH.ACH_QUAR) || cats.contains(CatACH.ACH_SEAP);
+				int step = tall ? 100 : 60; // the symbols need more height than the texts
+				int dy = (cats.size() - 1) * -step / 2;
 				for (CatACH cat : cats) {
 					switch (cat) {
 					case ACH_DEEP:
 						Renderer.labelText("DW", new Font("Arial", Font.BOLD, 50), Symbols.Msymb, new Delta(Handle.RC, AffineTransform.getTranslateInstance(-60, dy)));
-						dy += 60;
+						dy += step;
 						break;
 					case ACH_TANK:
 						Renderer.labelText("Tanker", new Font("Arial", Font.BOLD, 50), Symbols.Msymb, new Delta(Handle.RC, AffineTransform.getTranslateInstance(-60, dy)));
-						dy += 60;
+						dy += step;
 						break;
 					case ACH_H24P:
 						Renderer.labelText("24h", new Font("Arial", Font.BOLD, 50), Symbols.Msymb, new Delta(Handle.RC, AffineTransform.getTranslateInstance(-60, dy)));
-						dy += 60;
+						dy += step;
 						break;
 					case ACH_EXPL:
-						Renderer.symbol(Harbours.Explosives, new Scheme(Symbols.Msymb), new Delta(Handle.RC, AffineTransform.getTranslateInstance(-60, dy)));
-						dy += 60;
+						Renderer.symbol(Harbours.Flame, new Scheme(Symbols.Msymb), new Delta(Handle.RC, AffineTransform.getTranslateInstance(-58, dy)));
+						dy += step;
 						break;
 					case ACH_QUAR:
-						Renderer.symbol(Harbours.Hospital, new Scheme(Symbols.Msymb), new Delta(Handle.RC, AffineTransform.getTranslateInstance(-60, dy)));
-						dy += 60;
+						Renderer.symbol(Harbours.Quarantine, new Scheme(Symbols.Msymb), new Delta(Handle.RC, AffineTransform.getTranslateInstance(-58, dy)));
+						dy += step;
 						break;
 					case ACH_SEAP:
-						Renderer.symbol(Areas.Seaplane, new Scheme(Symbols.Msymb), new Delta(Handle.RC, AffineTransform.getTranslateInstance(-60, dy)));
-						dy += 60;
+						Renderer.symbol(Areas.Seaplane, new Scheme(Symbols.Msymb), new Delta(Handle.RC, AffineTransform.getTranslateInstance(-58, dy)));
+						dy += step;
 						break;
 					case ACH_SMCF:
 					case ACH_SMCM:
 						Renderer.labelText("Small", new Font("Arial", Font.PLAIN, 40), Symbols.Msymb, new Delta(Handle.RC, AffineTransform.getTranslateInstance(-60, dy)));
 						Renderer.labelText("Craft", new Font("Arial", Font.PLAIN, 40), Symbols.Msymb, new Delta(Handle.LC, AffineTransform.getTranslateInstance(60, dy)));
-						dy += 60;
+						dy += step;
 						break;
 					default:
 					}
