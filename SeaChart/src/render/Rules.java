@@ -1432,12 +1432,10 @@ public class Rules {
 		case ACHBRT:
 			if (Renderer.zoom >= 14) {
 				Renderer.symbol(Harbours.AnchorSlim, new Scheme(Symbols.Msymb));
-				if (Renderer.zoom >= 15) {
-					// N11: ref in the oval; without ref a short name, usually the number of the berth
-					String number = (feature.ref != null) ? feature.ref : ((name != null) && (name.length() <= 4)) ? name : null;
-					Renderer.labelText(number == null ? "" : number, new Font("Arial", Font.PLAIN, 36), Symbols.Msymb, LabelStyle.RRCT, Symbols.Msymb, Color.white, new Delta(Handle.BC, AffineTransform.getTranslateInstance(0, 7)));
-					anchorText(((name != null) && name.equals(number)) ? null : name, null, Symbols.Msymb, 65);
-				}
+				// N11: ref in the oval; without ref a short name, usually the number of the berth
+				String number = (feature.ref != null) ? feature.ref : ((name != null) && (name.length() <= 4)) ? name : null;
+				Renderer.labelText(number == null ? "" : number, new Font("Arial", Font.PLAIN, 36), Symbols.Msymb, LabelStyle.ELPS, Symbols.Msymb, Color.white, new Delta(Handle.CC, AffineTransform.getTranslateInstance(0, -3.5)));
+				anchorText(((name != null) && name.equals(number)) ? null : name, null, Symbols.Msymb, 65);
 			}
 			if (getAttVal(Obj.ACHBRT, Att.RADIUS) != null) {
 				double radius;

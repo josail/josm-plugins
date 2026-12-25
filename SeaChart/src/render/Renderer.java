@@ -684,6 +684,18 @@ public final class Renderer {
         Symbol label = new Symbol();
         double lx, ly, tx, ty;
         switch (style) {
+        case ELPS: // proportions of N11.svg; wider only if the text needs more room
+            double ry = 0.64 * font.getSize();
+            double rx = Math.max(1.63 * ry, 0.75 * width + 0.07 * font.getSize());
+            tx = -width / 2;
+            ty = -height / 2;
+            label.add(new Instr(Form.BBOX, new Rectangle2D.Double(-rx, -ry, 2 * rx, 2 * ry)));
+            label.add(new Instr(Form.FILL, bg));
+            label.add(new Instr(Form.RSHP, new Ellipse2D.Double(-rx, -ry, 2 * rx, 2 * ry)));
+            label.add(new Instr(Form.FILL, fg));
+            label.add(new Instr(Form.STRK, new BasicStroke(0.14f * font.getSize(), BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER)));
+            label.add(new Instr(Form.ELPS, new Ellipse2D.Double(-rx, -ry, 2 * rx, 2 * ry)));
+            break;
         case RRCT:
             width += height * 1.0;
             height *= 1.5;
