@@ -214,6 +214,7 @@ public class S57map { // S57/OSM map generation methods
         public RelTab rels;        // Related objects
         public ObjMap objs;        // Slave object attributes
         public String ref;         // OSM tag ref=*, null if not set
+        public boolean danger;     // OSM tag military=danger_area
 
         public Feature() {
             id = 0;
@@ -490,6 +491,8 @@ public class S57map { // S57/OSM map generation methods
             }
         } else if (key.equals("ref")) {
             feature.ref = val;
+        } else if (key.equals("military") && val.equals("danger_area")) {
+            feature.danger = true;
         } else if (!sea) {
             S57osm.OSMtag(osm, key, val);
         }

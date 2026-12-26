@@ -383,6 +383,7 @@ public class Rules {
 				minefields();
 				if (testObject(Obj.RESARE)) for (Feature f : objects) if (testFeature(f)) areas();
 				if (testObject(Obj.MIPARE)) for (Feature f : objects) if (testFeature(f)) areas();
+				if (testObject(Obj.SUBTLN)) for (Feature f : objects) if (testFeature(f)) areas();
 				if (testObject(Obj.PRCARE)) for (Feature f : objects) if (testFeature(f)) areas();
 				if (testObject(Obj.SPLARE)) for (Feature f : objects) if (testFeature(f)) areas();
 				if (testObject(Obj.SEAARE)) for (Feature f : objects) if (testFeature(f)) areas();
@@ -566,30 +567,56 @@ public class Rules {
 		return symbols;
 	}
 
-	// Thin violet band for practice areas with firing (N30, also small_arms and torpedo) or mine_laying (N32), also with
-	// these values in seamark:restricted_area:category
+	// N33: submarine exercise area, seamark:military_area:category=submarine
+	static boolean isSubmarineArea() {
+		return testAttribute(Obj.MIPARE, Att.CATMPA, CatMPA.MPA_SUBM);
+	}
+
+	// military=danger_area together with seamark:type=military_area or restricted_area (not in INT-1)
+	static boolean isMilitaryDanger() {
+		return feature.danger && ((feature.type == Obj.MIPARE) || (feature.type == Obj.RESARE));
+	}
+
+	// Thin violet band for practice areas with firing (N30, also small_arms and torpedo), mine_laying (N32) or submarine
+	// (N33), the first two also with these values in seamark:restricted_area:category
 	@SuppressWarnings("unchecked")
 	static boolean isPracticeArea() {
 		ArrayList<CatREA> cats = (ArrayList<CatREA>) getAttList(Obj.RESARE, Att.CATREA);
-		return !practiceSymbols().isEmpty() || cats.contains(CatREA.REA_FIRG) || cats.contains(CatREA.REA_MINL);
+		return !practiceSymbols().isEmpty() || isSubmarineArea() || cats.contains(CatREA.REA_FIRG) || cats.contains(CatREA.REA_MINL);
 	}
 
-	// N30 and N32 without restrictions: thin violet band, dashed limit N1.2, symbols along it from z13 on and in the centre
+	// N30, N32 and N33 without restrictions: thin violet band, dashed limit N1.2, symbols along it from z13 on and in the
+	// centre, text for N33; military=danger_area: the same with the wide band and a text
 	static void practiceArea() {
 		ArrayList<Symbol> symbols = practiceSymbols();
-		double y = 0;
-		if (!symbols.isEmpty()) {
-			Renderer.lineVectorInside(bandViolet, bandNarrow);
-			boolean along = Renderer.zoom >= 13;
-			Symbol secsymb = along ? lineSymbols.get(symbols.get(0)) : null;
-			Symbol tersymb = (along && (symbols.size() > 1)) ? lineSymbols.get(symbols.get(1)) : null;
-			Renderer.lineSymbols(Areas.PracticeDash, 1.0, secsymb, tersymb, 6, Symbols.Mline);
-			y = symbolRow(symbols) / 2 + 55;
+		boolean danger = isMilitaryDanger();
+		ArrayList<String> labels = new ArrayList<>();
+		if (isPracticeArea() || danger) {
+			Renderer.lineVectorInside(bandViolet, danger ? bandWide : bandNarrow);
+			ArrayList<Symbol> along = new ArrayList<>();
+			if (Renderer.zoom >= 13) {
+				for (Symbol symbol : symbols)
+					along.add(lineSymbols.get(symbol));
+				if (isSubmarineArea())
+					labels.add(submarineText);
+				if (danger)
+					labels.add(dangerText);
+			}
+			Renderer.lineSymbols(Areas.PracticeDash, 1.0, along, 6, Symbols.Mline);
 		}
+		double height = symbolRow(symbols);
 		String name = areaName();
-		if (name != null)
-			areaLabel(name, y);
+		if ((name != null) && !labels.contains(name))
+			labels.add(name);
+		double y = symbols.isEmpty() ? -35.0 * (labels.size() - 1) : height / 2 + 55;
+		for (String label : labels) {
+			areaLabel(label, y);
+			y += 70;
+		}
 	}
+
+	static final String submarineText = "Submarine Exercise Area"; // INT-1 N33
+	static final String dangerText = "Military Danger";
 
 	// seamark:name of restricted, military and dumping areas, shown in the centre from z15 on; otherwise null
 	static String areaName() {
@@ -670,8 +697,13 @@ public class Rules {
 	@SuppressWarnings("unchecked")
 	static void restrictedArea() {
 		ArrayList<CatREA> cats = (ArrayList<CatREA>) getAttList(Obj.RESARE, Att.CATREA);
-		ArrayList<RstRST> rsts = (ArrayList<RstRST>) getAttList(Obj.RESARE, Att.RESTRN);
+		ArrayList<RstRST> rsts = new ArrayList<>((ArrayList<RstRST>) getAttList(Obj.RESARE, Att.RESTRN));
 		boolean restricted = hasAttribute(Obj.RESARE, Att.RESTRN);
+		if ((feature.type == Obj.MIPARE) && hasAttribute(Obj.MIPARE, Att.RESTRN)) { // seamark:military_area:restriction
+			rsts.addAll((ArrayList<RstRST>) getAttList(Obj.MIPARE, Att.RESTRN));
+			restricted = true;
+		}
+		boolean danger = isMilitaryDanger();
 		boolean noEntry = rsts.contains(RstRST.RST_NENT) || cats.contains(CatREA.REA_PROH);
 		// N31.1: military without no_entry has the wide band, but not the symbol of N31.2
 		boolean military = cats.contains(CatREA.REA_MILY);
@@ -679,7 +711,7 @@ public class Rules {
 		// Symbols in a row: protected categories first, then restrictions
 		ArrayList<Symbol> protSymbols = new ArrayList<>();
 		boolean minefield = isMinefield();
-		boolean unprotected = restricted || minefield;
+		boolean unprotected = restricted || minefield || danger;
 		for (CatREA cat : cats) {
 			Symbol symbol = protectedSymbols.get(cat);
 			if ((symbol == RestrictedAreas.Fish) && noFishing)
@@ -706,6 +738,8 @@ public class Rules {
 		// Band inside the boundary; the band of minefields is drawn by minefields()
 		if (minefield) {
 			// no second band
+		} else if (danger) {
+			Renderer.lineVectorInside(bandViolet, bandWide);
 		} else if (cats.contains(CatREA.REA_PSSA)) {
 			Renderer.lineVectorInside(bandGreen, bandWide);
 		} else if (noEntry || military) {
@@ -715,31 +749,18 @@ public class Rules {
 		} else if (green) {
 			Renderer.lineVectorInside(bandGreen, bandNarrow);
 		}
-		// Boundary: T-line with one or two symbols repeated along it (alternating), protected before restriction
-		// symbols; every 6th element (about 100 px at z14), with ESSA/PSSA every 16th, as in the MapCSS
-		ArrayList<Symbol> protLine = new ArrayList<>();
-		ArrayList<Symbol> rstLine = new ArrayList<>();
-		for (Symbol symbol : protSymbols)
-			protLine.add(lineSymbols.get(symbol));
-		for (Symbol symbol : rstSymbols)
-			if (lineSymbols.containsKey(symbol))
-				rstLine.add(lineSymbols.get(symbol));
-		Symbol secsymb = null;
-		Symbol tersymb = null;
-		if (!protLine.isEmpty() && !rstLine.isEmpty()) {
-			secsymb = protLine.get(0);
-			tersymb = rstLine.get(0);
-		} else {
-			ArrayList<Symbol> list = protLine.isEmpty() ? rstLine : protLine;
-			secsymb = (list.size() > 0) ? list.get(0) : null;
-			tersymb = (list.size() > 1) ? list.get(1) : null;
+		// Boundary: T-line with all symbols repeated along it in turn, protected before restriction symbols; every 6th
+		// element (about 100 px at z14), with ESSA/PSSA every 16th, as in the MapCSS; from three symbols on closer together
+		ArrayList<Symbol> along = new ArrayList<>();
+		if (Renderer.zoom >= 13) { // boundary symbols from z13 on, at z12 only the T-line
+			for (Symbol symbol : protSymbols)
+				along.add(lineSymbols.get(symbol));
+			for (Symbol symbol : rstSymbols)
+				if (lineSymbols.containsKey(symbol))
+					along.add(lineSymbols.get(symbol));
 		}
 		int ratio = (cats.contains(CatREA.REA_ESSA) || cats.contains(CatREA.REA_PSSA)) ? 16 : 6;
-		if (Renderer.zoom < 13) { // boundary symbols from z13 on, at z12 only the T-line
-			secsymb = null;
-			tersymb = null;
-		}
-		Renderer.lineSymbols(Areas.Restricted, 1.0, secsymb, tersymb, ratio, green ? RestrictedAreas.Green : Symbols.Mline);
+		Renderer.lineSymbols(Areas.Restricted, 1.0, along, ratio, green ? RestrictedAreas.Green : Symbols.Mline);
 		ArrayList<Symbol> row = new ArrayList<>(protSymbols);
 		row.addAll(rstSymbols);
 		double height = symbolRow(row);
@@ -756,7 +777,10 @@ public class Rules {
 			AttMap atts = getAtts(Obj.RESARE, 0);
 			String values = (atts != null) ? S57val.stringValue(atts.get(Att.CATREA), Att.CATREA) : "";
 			for (String value : values.split(";")) {
-				if (!unlabelledCategories.contains(value)) {
+				if (value.equals("submarine")) {
+					labels.add(submarineText);
+					colours.add(RestrictedAreas.Violet);
+				} else if (!unlabelledCategories.contains(value)) {
 					String text = "";
 					for (String word : value.split("_")) {
 						text += (text.isEmpty() ? "" : " ") + word.substring(0, 1).toUpperCase() + word.substring(1);
@@ -767,6 +791,14 @@ public class Rules {
 			}
 			if (minefield && !cats.contains(CatREA.REA_MINE)) { // from seamark:military_area:category
 				labels.add("Minefield");
+				colours.add(RestrictedAreas.Violet);
+			}
+			if (isSubmarineArea() && !labels.contains(submarineText)) {
+				labels.add(submarineText);
+				colours.add(RestrictedAreas.Violet);
+			}
+			if (danger) {
+				labels.add(dangerText);
 				colours.add(RestrictedAreas.Violet);
 			}
 			if (cats.contains(CatREA.REA_MSPD) || rsts.contains(RstRST.RST_RSPD)) { // N27
@@ -903,12 +935,30 @@ public class Rules {
 			}
 			break;
 		case MIPARE:
-			// N30, N32; with seamark:restricted_area:* also N31 and N34; N33 is not drawn yet
+			// N30, N32, N33; with seamark:restricted_area:* or seamark:military_area:restriction also N31 and N34
 			if (Renderer.zoom >= 12) {
-				if (hasAttribute(Obj.RESARE, Att.CATREA) || hasAttribute(Obj.RESARE, Att.RESTRN) || isMinefield()) {
+				if (hasAttribute(Obj.RESARE, Att.CATREA) || hasAttribute(Obj.RESARE, Att.RESTRN)
+						|| hasAttribute(Obj.MIPARE, Att.RESTRN) || isMinefield()) {
 					restrictedArea();
 				} else {
 					practiceArea();
+				}
+			}
+			break;
+		case SUBTLN: // N33: dashed limit N1.2 and text, along the line if the lane is not an area
+			if (Renderer.zoom >= 12) {
+				Renderer.lineSymbols(Areas.PracticeDash, 1.0, new ArrayList<>(), 0, Symbols.Mline);
+				if (Renderer.zoom >= 13) {
+					String lane = "Submarine Transit Lane";
+					if (feature.geom.prim == Pflag.AREA) {
+						String label = areaName();
+						areaLabel(lane, (label == null) ? 0 : -35);
+						if (label != null)
+							areaLabel(label, 35);
+					} else {
+						Renderer.lineText(((Renderer.zoom >= 15) && (name != null)) ? lane + " " + name : lane,
+								new Font("Arial", Font.ITALIC, 60), RestrictedAreas.Violet, -25);
+					}
 				}
 			}
 			break;
@@ -1469,7 +1519,7 @@ public class Rules {
 				int step = tall ? 100 : 60; // the symbols need more height than the texts
 				int dy = (cats.size() - 1) * -step / 2;
 				ArrayList<StsSTS> sts = (ArrayList<StsSTS>) getAttList(Obj.ACHARE, Att.STATUS);
-				anchorText(name, sts.contains(StsSTS.STS_RESV) ? "Reserved" : null, colour, Math.max(70, (tall ? 82 : 35) - dy));
+				anchorText(name, (sts.contains(StsSTS.STS_RESV) || cats.contains(CatACH.ACH_RESV)) ? "Reserved" : null, colour, Math.max(70, (tall ? 82 : 35) - dy));
 				for (CatACH cat : cats) {
 					switch (cat) {
 					case ACH_DEEP:
@@ -1510,7 +1560,9 @@ public class Rules {
 		case BERTHS:
 			if (Renderer.zoom >= 14) {
 				Renderer.lineVector(new LineStyle(Symbols.Mline, 6, new float[] { 20, 20 }));
-				Renderer.labelText(name == null ? " " : name, new Font("Arial", Font.PLAIN, 40), Symbols.Msymb, LabelStyle.RRCT, Symbols.Mline, Color.white);
+				// F19.1: ref, otherwise the name
+				String berth = (feature.ref != null) ? feature.ref : name;
+				Renderer.labelText(berth == null ? " " : berth, new Font("Arial", Font.PLAIN, 56), Symbols.Msymb, LabelStyle.RRCT, Symbols.Mline, Color.white);
 			}
 			break;
         case BUISGL:

@@ -83,7 +83,7 @@ public final class S57val { // S57 Attribute values lookup tables & methods
         Catair.put(CatAIR.AIR_EMRG, new S57enum(8, "emergency")); Catair.put(CatAIR.AIR_SAR, new S57enum(9, "sar"));
     }
 
-    public enum CatACH { ACH_UNKN, ACH_UNRD, ACH_DEEP, ACH_TANK, ACH_EXPL, ACH_QUAR, ACH_SEAP, ACH_SMCF, ACH_SMCM, ACH_H24P, ACH_LTPD, ACH_NPSH, ACH_DRYC, ACH_RAFT, ACH_WAIT, ACH_REPT }
+    public enum CatACH { ACH_UNKN, ACH_UNRD, ACH_DEEP, ACH_TANK, ACH_EXPL, ACH_QUAR, ACH_SEAP, ACH_SMCF, ACH_SMCM, ACH_H24P, ACH_LTPD, ACH_NPSH, ACH_DRYC, ACH_RAFT, ACH_WAIT, ACH_REPT, ACH_RESV }
 
     private static final EnumMap<CatACH, S57enum> Catach = new EnumMap<>(CatACH.class);
     static {
@@ -93,6 +93,7 @@ public final class S57val { // S57 Attribute values lookup tables & methods
         Catach.put(CatACH.ACH_SMCF, new S57enum(7, "small_craft")); Catach.put(CatACH.ACH_SMCM, new S57enum(8, "small_craft_mooring")); Catach.put(CatACH.ACH_H24P, new S57enum(9, "24_hour"));
         Catach.put(CatACH.ACH_LTPD, new S57enum(10, "limited_period")); Catach.put(CatACH.ACH_NPSH, new S57enum(11, "non_pushing")); Catach.put(CatACH.ACH_DRYC, new S57enum(12, "dry_cargo"));
         Catach.put(CatACH.ACH_RAFT, new S57enum(13, "raft")); Catach.put(CatACH.ACH_WAIT, new S57enum(14, "waiting")); Catach.put(CatACH.ACH_REPT, new S57enum(15, "reported"));
+        Catach.put(CatACH.ACH_RESV, new S57enum(16, "reserved"));
     }
 
     public enum CatBRG { BRG_UNKN, BRG_FIXD, BRG_OPEN, BRG_SWNG, BRG_LIFT, BRG_BASC, BRG_PONT, BRG_DRAW, BRG_TRNS, BRG_FOOT, BRG_VIAD, BRG_AQUA, BRG_SUSP }
@@ -518,7 +519,7 @@ public final class S57val { // S57 Attribute values lookup tables & methods
     public enum CatREA { REA_UNKN, REA_SFTY, REA_NANC, REA_NFSH, REA_NATR, REA_BRDS, REA_GRSV, REA_SEAL, REA_DEGR, REA_MILY, REA_HIST, REA_INST,
         REA_NASF, REA_STRD, REA_MINE, REA_NDIV, REA_TBAV, REA_PROH, REA_SWIM, REA_WAIT, REA_RSCH, REA_DREG, REA_FSNC, REA_ERES, REA_NWAK, REA_SWNG,
         REA_WSKI, REA_ESSA, REA_PSSA, REA_DISA, REA_PSAR, REA_CRLS, REA_RECR,
-        REA_DUCK, REA_SHRS, REA_SGRS, REA_KELP, REA_TRTL, REA_PNGN, REA_DLPH, REA_WHAL, REA_MRES, REA_FIRG, REA_MINL, REA_MSPD }
+        REA_DUCK, REA_SHRS, REA_SGRS, REA_KELP, REA_TRTL, REA_PNGN, REA_DLPH, REA_WHAL, REA_MRES, REA_FIRG, REA_MINL, REA_MSPD, REA_SUBM }
 
     private static final EnumMap<CatREA, S57enum> Catrea = new EnumMap<>(CatREA.class); static {
         Catrea.put(CatREA.REA_UNKN, new S57enum(0, ""));
@@ -541,6 +542,7 @@ public final class S57val { // S57 Attribute values lookup tables & methods
         Catrea.put(CatREA.REA_MRES, new S57enum(41, "marine_reserve"));
         Catrea.put(CatREA.REA_FIRG, new S57enum(42, "firing")); Catrea.put(CatREA.REA_MINL, new S57enum(43, "mine_laying"));
         Catrea.put(CatREA.REA_MSPD, new S57enum(44, "maximum_speed"));
+        Catrea.put(CatREA.REA_SUBM, new S57enum(45, "submarine"));
     }
 
     public enum CatROD { ROD_UNKN, ROD_MWAY, ROD_MAJR, ROD_MINR, ROD_TRAK, ROD_MAJS, ROD_MINS, ROD_CRSG, ROD_PATH }
@@ -1053,7 +1055,7 @@ public final class S57val { // S57 Attribute values lookup tables & methods
 
     private static final EnumMap<TrfTRF, S57enum> Trafic = new EnumMap<>(TrfTRF.class); static {
         Trafic.put(TrfTRF.TRF_UNKN, new S57enum(0, ""));
-        Trafic.put(TrfTRF.TRF_INBD, new S57enum(1, "inbound")); Trafic.put(TrfTRF.TRF_OBND, new S57enum(2, "outbbound")); Trafic.put(TrfTRF.TRF_ONEW, new S57enum(3, "one-way"));
+        Trafic.put(TrfTRF.TRF_INBD, new S57enum(1, "inbound")); Trafic.put(TrfTRF.TRF_OBND, new S57enum(2, "outbound")); Trafic.put(TrfTRF.TRF_ONEW, new S57enum(3, "one-way"));
         Trafic.put(TrfTRF.TRF_TWOW, new S57enum(4, "two-way"));
     }
 

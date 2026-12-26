@@ -11,6 +11,7 @@ import java.awt.RenderingHints;
 import java.awt.TexturePaint;
 import java.awt.font.FontRenderContext;
 import java.awt.font.GlyphVector;
+import java.awt.font.TextLayout;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
@@ -223,17 +224,31 @@ public final class Renderer {
     }
 
     public static void lineSymbols(Symbol prisymb, double space, Symbol secsymb, Symbol tersymb, int ratio, Color col) {
+        ArrayList<Symbol> symbols = new ArrayList<>();
+        if (secsymb != null)
+            symbols.add(secsymb);
+        if ((secsymb != null) && (tersymb != null))
+            symbols.add(tersymb);
+        lineSymbols(prisymb, space, symbols, ratio, col);
+    }
+
+    // prisymb repeated along the line; every ratio-th one is replaced by one of the symbols, taken in turn. With three and
+    // more symbols the distance is reduced so that each of them is as frequent as with two
+    public static void lineSymbols(Symbol prisymb, double space, ArrayList<Symbol> symbols, int ratio, Color col) {
         if ((Rules.feature.geom.prim == Pflag.NOSP) || (Rules.feature.geom.prim == Pflag.POINT))
             return;
         Rectangle2D.Double prect = symbolSize(prisymb);
-        Rectangle2D.Double srect = symbolSize(secsymb);
-        Rectangle2D.Double trect = symbolSize(tersymb);
-        if (srect == null)
+        ArrayList<Symbol> inserts = new ArrayList<>();
+        for (Symbol insert : symbols) {
+            if (symbolSize(insert) != null)
+                inserts.add(insert);
+        }
+        if (inserts.isEmpty())
             ratio = 0;
+        else if (inserts.size() > 2)
+            ratio = Math.max(2, (int) Math.round(ratio * 2.0 / inserts.size()));
         if (prect != null) {
             double psize = Math.abs(prect.getY()) * sScale;
-            double ssize = (srect != null) ? Math.abs(srect.getY()) * sScale : 0;
-            double tsize = (trect != null) ? Math.abs(srect.getY()) * sScale : 0;
             Point2D prev = new Point2D.Double();
             Point2D next = new Point2D.Double();
             Point2D curr = new Point2D.Double();
@@ -243,7 +258,7 @@ public final class Renderer {
             double len = 0;
             double angle = 0;
             int stcount = ratio;
-            boolean stflag = false;
+            int turn = 0; // next one of the inserts
             Symbol symbol = prisymb;
             GeomIterator git = map.new GeomIterator(Rules.feature.geom);
             while (git.hasComp()) {
@@ -290,14 +305,13 @@ public final class Renderer {
                                 if (space > 0)
                                     gap = !gap;
                                 curr = succ;
-                                len = gap ? (psize * space) : (--stcount == 0) ? (stflag ? tsize : ssize) : psize;
-                                if (stcount == 0) {
-                                    symbol = stflag ? tersymb : secsymb;
-                                    if (trect != null)
-                                        stflag = !stflag;
+                                len = gap ? (psize * space) : psize;
+                                symbol = prisymb;
+                                if (!gap && (--stcount == 0)) {
+                                    symbol = inserts.get(turn);
+                                    len = Math.abs(symbolSize(symbol).getY()) * sScale;
+                                    turn = (turn + 1) % inserts.size();
                                     stcount = ratio;
-                                } else {
-                                    symbol = prisymb;
                                 }
                             }
                         }
@@ -696,19 +710,24 @@ public final class Renderer {
             label.add(new Instr(Form.STRK, new BasicStroke(0.14f * font.getSize(), BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER)));
             label.add(new Instr(Form.ELPS, new Ellipse2D.Double(-rx, -ry, 2 * rx, 2 * ry)));
             break;
-        case RRCT:
-            width += height * 1.0;
-            height *= 1.5;
-            if (width < height) width = height;
+        case RRCT: // INT-1 F19.1: circle for a single character, otherwise with straight sides
+            // width as drawn: at the small sizes on the tiles the letters are set wider than at full size
+            AffineTransform scale = frc.getTransform();
+            scale.scale(sScale, sScale);
+            double text = new TextLayout(str, font, new FontRenderContext(scale, frc.getAntiAliasingHint(),
+                    frc.getFractionalMetricsHint())).getBounds().getWidth();
+            tx = -text / 2;
+            ty = -height / 2;
+            double line = 0.09 * font.getSize();
+            height = 1.15 * font.getSize();
+            width = (str.length() == 1) ? height : Math.max(height, text + 0.62 * height);
             lx = -width / 2;
             ly = -height / 2;
-            tx = lx + (height * 0.34);
-            ty = ly + (height * 0.17);
             label.add(new Instr(Form.BBOX, new Rectangle2D.Double(lx, ly, width, height)));
             label.add(new Instr(Form.FILL, bg));
             label.add(new Instr(Form.RSHP, new RoundRectangle2D.Double(lx, ly, width, height, height, height)));
             label.add(new Instr(Form.FILL, fg));
-            label.add(new Instr(Form.STRK, new BasicStroke(1 + (int) (height/10), BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER)));
+            label.add(new Instr(Form.STRK, new BasicStroke((float) line, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER)));
             label.add(new Instr(Form.RRCT, new RoundRectangle2D.Double(lx, ly, width, height, height, height)));
             break;
         case VCLR:
