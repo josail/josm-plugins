@@ -1960,7 +1960,7 @@ public class Rules {
 	}
 
 	private static void separation() {
-		// limits in full magenta, only areas and lane arrows translucent (Mtss)
+		// limits and lane arrows in full magenta, only areas translucent (Mtss)
 		switch (feature.type) {
 		case TSEZNE:
 		case TSSCRS:
@@ -1975,7 +1975,7 @@ public class Rules {
 			Renderer.lineVector(new LineStyle(Symbols.Mline, 20, null, null));
 			break;
 		case TSSLPT:
-			Renderer.lineSymbols(Areas.LaneArrow, 0.5, null, null, 0, Symbols.Mtss);
+			Renderer.lineSymbols(Areas.LaneArrow, 0.5, null, null, 0, Symbols.Mline);
 			break;
 		case TSSBND:
 			Renderer.lineVector(new LineStyle(Symbols.Mline, 20, new float[] { 40, 40 }, null));
